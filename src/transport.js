@@ -3,6 +3,7 @@ export function createTransport(audio, { initialPosition, duration, update, repo
   let position = initialPosition, ready = false, silent = false;
   let rate = 1, frame = 0, lastFrame = 0, audioUrl = '', disposed = false;
   let context = null;
+  let waveformTrack = null;
 
   const now = () => Math.round(ready ? audio.currentTime * 1000 : position);
   const playing = () => ready ? !audio.paused : silent;
@@ -63,7 +64,7 @@ export function createTransport(audio, { initialPosition, duration, update, repo
   audio.addEventListener('play', onplay);
   for (const event of ['pause', 'seeked', 'ended']) audio.addEventListener(event, paint);
 
-  async function waveform(file, url) {
+  async function waveform(file, track) {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext || file.size > 40 * 1024 * 1024 || audio.duration > 900) return;
     let decoder;
@@ -71,7 +72,7 @@ export function createTransport(audio, { initialPosition, duration, update, repo
       decoder = new AudioContext({ sampleRate: 16000 });
       context = decoder;
       const buffer = await decoder.decodeAudioData(await file.arrayBuffer());
-      if (audioUrl !== url || disposed) return;
+      if (waveformTrack !== track || disposed) return;
       const peaks = new Float32Array(1000);
       for (let channel = 0; channel < Math.min(2, buffer.numberOfChannels); channel++) {
         const data = buffer.getChannelData(channel), stride = data.length / peaks.length;
@@ -88,14 +89,17 @@ export function createTransport(audio, { initialPosition, duration, update, repo
     }
   }
 
-  function load(file, { startMs = 0, resume = false, notify = true } = {}) {
+  function load(file, { startMs = 0, resume = false, notify = true, sameTrack = false } = {}) {
     pause();
     if (audioUrl) URL.revokeObjectURL(audioUrl);
     const url = URL.createObjectURL(file);
     audioUrl = url;
     ready = false;
     position = startMs;
-    update({ ms: startMs, audioDuration: null, audioName: '', peaks: null });
+    // Stems share the original time axis. Keep the mix waveform as a fixed
+    // reference, even when a stem WAV exceeds the visualizer's decode limit.
+    const track = sameTrack ? waveformTrack : (waveformTrack = {});
+    update(sameTrack ? { ms: startMs } : { ms: startMs, audioDuration: null, audioName: '', peaks: null });
     audio.onloadedmetadata = () => {
       if (audioUrl !== url || disposed) return;
       if (!Number.isFinite(audio.duration)) { report('This file has no usable duration.', true); return; }
@@ -106,12 +110,12 @@ export function createTransport(audio, { initialPosition, duration, update, repo
       seek(target);
       if (notify) report('Audio loaded');
       if (resume) audio.play().catch(() => report('Press Play to resume this audio source.', true));
-      void waveform(file, url);
+      if (!sameTrack) void waveform(file, track);
     };
     audio.onerror = () => {
       if (audioUrl !== url || disposed) return;
       ready = false;
-      update({ audioDuration: null, audioName: '', peaks: null, playing: false });
+      update(sameTrack ? { playing: false } : { audioDuration: null, audioName: '', peaks: null, playing: false });
       report('This browser could not load that audio format.', true);
     };
     audio.src = url;

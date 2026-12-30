@@ -211,7 +211,7 @@
     if (file) { audioFile = file; transport.load(file); }
   }
   function switchSource(file) {
-    transport.load(file, { startMs: transport.now(), resume: media.playing, notify: false });
+    transport.load(file, { startMs: transport.now(), resume: media.playing, notify: false, sameTrack: true });
   }
   function download() {
     const problems = issues(lines);

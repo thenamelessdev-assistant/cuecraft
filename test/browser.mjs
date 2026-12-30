@@ -92,6 +92,13 @@ try{
     for(let i=44;i<data.length;i+=2) data.writeInt16LE(Math.round(Math.sin((i-44)/2*220*2*Math.PI/44100)*1200),i);
     await page.locator('#audio-file').setInputFiles({name:'local-tone.wav',mimeType:'audio/wav',buffer:data});
     await page.getByText('local-tone.wav',{exact:true}).waitFor();
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('.timeline-track canvas');
+      const pixels = canvas.getContext('2d').getImageData(0, 0, 1, canvas.height).data;
+      return pixels.some((value, i) => i % 4 === 1 && value === 167); // waveform green, not the empty baseline
+    });
+    const waveform = () => page.locator('.timeline-track canvas').evaluate(canvas => canvas.toDataURL());
+    const originalWaveform = await waveform();
     await seek(1200);
     await page.getByRole('button',{name:'Audio stems',exact:true}).click();
     await page.getByText('Saved in this browser',{exact:true}).waitFor();
@@ -110,8 +117,10 @@ try{
     await page.getByLabel('Playback source').selectOption('vocals');
     await page.getByText('local-tone-vocals.wav',{exact:true}).waitFor();
     await page.waitForFunction(()=>Math.abs(document.querySelector('audio').currentTime-1.2)<.01);
+    assert.equal(await waveform(),originalWaveform,'same timing reference with vocals');
     await page.getByLabel('Playback source').selectOption('instrumental');
     await page.getByText('local-tone-instrumental.wav',{exact:true}).waitFor();
+    assert.equal(await waveform(),originalWaveform,'same timing reference with instrumental');
     await page.getByLabel('Playback source').selectOption('original');
     await page.getByText('local-tone.wav',{exact:true}).waitFor();
     assert.equal(modelRequests,1,'same cached model after reload and separation');
