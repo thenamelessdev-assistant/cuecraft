@@ -1,0 +1,47 @@
+# Cuecraft
+
+A local-first lyric timing studio for Spicy Lyrics. Cuecraft is an independent, open-source project, not a fork of the Spicy Lyrics TTML Tool.
+
+![Cuecraft editor showing the lyric list, live preview, timing inspector and timeline](docs/cuecraft.png)
+
+## Quick start
+
+1. **Load audio** from your device. Drag the playhead, skip two seconds, or lower the playback speed to find the first cue.
+2. **Paste lyrics**, one lyric line per row, or **Open TTML**. Choose **Line** or **Word** in the inspector; you can mix the two in one project.
+3. Press **M** at each onset. Cuecraft closes the preceding cue at the next onset and advances the selection. Press **E** before a gap and to end the final cue.
+4. Refine timings in the inspector: type seconds or a clock time, nudge by 50 ms, or use **Now** to take the playhead time. The live preview shows what the listener will see. **Export TTML** validates the cues before downloading.
+
+| Key | Action |
+| --- | --- |
+| Space | Play / pause (when not interacting with a control) |
+| M / E | Mark start / mark end |
+| Left / Right | Skip two seconds (outside controls) |
+| Up / Down | Select previous / next when a lyric row is focused |
+| Ctrl or Command + Z | Undo; hold Shift to redo |
+
+The timeline shows line clips and the individual timing marks for the selected word-synced line. The waveform is decoded locally when the browser supports it. If decoding is unavailable or the track exceeds 40 MiB or 15 minutes, playback and timing still work without a waveform. Audio and lyrics are never uploaded. The current project autosaves in browser storage; audio and undo history do not survive a reload. Export a copy before clearing site data.
+
+## TTML compatibility
+
+Cuecraft uses the Spicy Lyrics / Apple-style profile:
+
+- Line-only projects declare `itunes:timing="Line"` and use timed text paragraphs.
+- Word and mixed projects declare `itunes:timing="Word"`. Words are individual timed spans, and each line-timed cue is exported as a single span covering the whole line, so a word-profile consumer won’t skip it.
+- Vocal agents use `ttm:agent` (`v1` and `v2`), and lines carry `itunes:key` identifiers. Spaces between spans are retained; touching imported spans can represent parts of the same word.
+- Cuecraft supports plain text and flat timed spans, not full general-purpose TTML. It does not author translations, romanization, backing-vocal layers, or songwriter metadata. The importer refuses files containing those extensions rather than silently discarding them.
+
+The format was checked against the upstream [Spicy Lyrics exporter](https://github.com/spicylyrics/ttml-tool/blob/1c9bc2eb5951eeb087ddf12acc6cc76033424c5a/src/modules/project/logic/ttml-writer.ts) and [mobile consumer](https://github.com/spicylyrics/mobile/blob/f005aaa33a51d1fedfab8af15fce9f929dc41407/core/src/main/kotlin/com/tx24/spicyplayer/lyrics/spicy/parser/TtmlLyricsParser.kt). Cuecraft does not copy or bundle either implementation. Browser tests cover the supported export structures and round trips, not playback inside the Spicy Lyrics app.
+
+## Develop
+
+Cuecraft is plain HTML, CSS, and JavaScript with no runtime dependencies or build step. Serve it with any static HTTP server. To run the included checks and local server:
+
+```sh
+npm ci
+npm test
+npx playwright install chromium
+npm run test:browser
+npm run dev   # http://127.0.0.1:4173
+```
+
+MIT licensed.

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#141615"><meta name="description" content="A local-first line and word timing studio for Spicy Lyrics TTML."><link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><title>Cuecraft — Lyric timing studio</title></head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./"><img src="mark.svg" alt="" width="36" height="36"><span>Cuecraft<small>LYRIC TIMING STUDIO</small></span></a>
+  <div class="top-actions"><button id="import" class="btn bare" data-icon="folder">Open TTML</button><button id="audio-open" class="btn" data-icon="audio">Load audio</button><button id="export" class="btn lime" data-icon="download">Export TTML</button></div>
+  <input type="file" id="xml-file" accept=".ttml,.xml,application/ttml+xml,text/xml" hidden><input type="file" id="audio-file" accept="audio/*,.flac,.m4a,.ogg,.opus,.wav,.mp3" hidden><audio id="audio" preload="metadata"></audio>
+</header>
+<main class="workspace">
+  <section class="project" aria-label="Project details">
+    <div><div class="eyebrow project-label"><i></i><span id="project-kind">DEMO PROJECT</span></div><label class="sr" for="title">Project title</label><input id="title" class="project-title" maxlength="100" value="Signal after dark" autocomplete="off" spellcheck="false"><p id="project-meta">A silent example you can scrub, edit, or replace.</p></div>
+    <div class="project-tools"><div class="save"><i></i><span id="save">Local draft</span></div><button class="iconbtn" id="undo" aria-label="Undo" title="Undo (Ctrl/⌘ Z)" data-icon="undo"></button><button class="iconbtn" id="redo" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)" data-icon="redo"></button><button class="iconbtn" id="help" aria-label="Help and shortcuts" title="Help and shortcuts" data-icon="help"></button></div>
+  </section>
+  <div class="studio">
+    <section class="panel lyric-panel" aria-labelledby="lyrics-heading">
+      <header class="panel-header"><div><div class="eyebrow">01 / SCRIPT</div><h2 id="lyrics-heading">Lyrics</h2></div><button id="paste" class="btn" data-icon="plus">Paste lyrics</button></header>
+      <div class="list-head mono"><span>#</span><span>LYRIC</span><span>IN</span></div>
+      <div id="line-list" class="line-list" role="group" aria-label="Lyric lines"></div>
+      <footer class="panel-footer"><span id="progress-text">0 lines timed</span><progress id="progress" max="1" value="0" aria-label="Lines timed"></progress></footer>
+    </section>
+    <section class="panel preview-panel" aria-labelledby="preview-heading">
+      <header class="panel-header"><div><div class="eyebrow">02 / MONITOR</div><h2 id="preview-heading">Live preview</h2></div><span id="monitor-badge" class="badge mono">LINE SYNC</span></header>
+      <div id="monitor" class="monitor"><span class="monitor-corner tl"></span><span class="monitor-corner br"></span><div class="monitor-meta mono"><span><i></i> PLAYBACK</span><span id="preview-clock">00:00.000</span></div><div id="preview-lines" class="preview-lines"></div><div class="monitor-index mono" id="monitor-index"></div></div>
+      <footer class="panel-footer monitor-foot"><span>Spicy Lyrics TTML</span><span>PREVIEW OUTPUT</span></footer>
+    </section>
+    <section class="panel inspector" aria-labelledby="inspect-heading">
+      <header class="panel-header"><div><div class="eyebrow">03 / TIMING</div><h2 id="inspect-heading">Inspector</h2></div><span id="cue-number" class="badge mono">—</span></header>
+      <div id="inspect"></div>
+      <div class="capture"><button id="mark" class="btn lime" data-icon="target"><span id="mark-label">Mark start</span><kbd>M</kbd></button><button id="finish" class="btn" data-icon="flag"><span>Mark end</span><kbd>E</kbd></button><p id="capture-hint">The next start closes the previous cue. Mark the last end yourself.</p></div>
+    </section>
+  </div>
+  <section class="panel transport" aria-labelledby="transport-heading">
+    <div class="transport-header"><div class="transport-title"><span class="transport-icon" data-icon="wave"></span><div><h2 id="transport-heading">Timeline</h2><div id="source-name">Silent demo clock</div></div></div><div class="play-controls"><button id="back" class="iconbtn" aria-label="Back 2 seconds" title="Back 2 seconds" data-icon="back"></button><button id="play" class="iconbtn play" aria-label="Play" title="Play / pause (Space)" data-icon="play"></button><button id="forward" class="iconbtn" aria-label="Forward 2 seconds" title="Forward 2 seconds" data-icon="forward"></button><label class="sr" for="rate">Playback speed</label><select id="rate" title="Playback speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></div><div class="time mono"><strong id="now">00:00.000</strong><span> / </span><span id="duration">00:00.000</span></div></div>
+    <div class="timeline"><div id="ruler" class="ruler mono" aria-hidden="true"></div><div class="timeline-track"><canvas id="waveform" aria-hidden="true"></canvas><div id="clips" aria-hidden="true"></div><div id="playhead" aria-hidden="true"></div><label for="seek" class="sr">Timeline position</label><input id="seek" type="range" min="0" max="30000" step="1" value="0"></div></div>
+    <div class="transport-footer"><span><kbd>Space</kbd> Play / pause</span><span><kbd>M</kbd> Mark start</span><span><kbd>E</kbd> Mark end</span><span class="private"><i></i> Audio stays on this device</span></div>
+  </section>
+  <footer class="site-footer"><span>CUECRAFT / OPEN SOURCE</span><a href="https://github.com/thenamelessdev-assistant/cuecraft">GitHub <span aria-hidden="true">↗</span></a></footer>
+</main>
+<div id="notice" role="status" aria-live="polite"></div>
+<dialog id="dialog" aria-labelledby="dialog-title"><form id="dialog-form"><header><div><div class="eyebrow" id="dialog-kicker">PROJECT</div><h2 id="dialog-title"></h2></div><button type="button" id="close-dialog" class="iconbtn" aria-label="Close dialog" data-icon="close"></button></header><div id="dialog-body"></div><footer><button type="button" class="btn" id="cancel-dialog">Close</button><button type="submit" class="btn lime" id="dialog-submit">Apply</button></footer></form></dialog>
+<script type="module" src="app.js"></script></body></html>
