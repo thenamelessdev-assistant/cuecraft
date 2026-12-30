@@ -88,21 +88,24 @@ export function createTransport(audio, { initialPosition, duration, update, repo
     }
   }
 
-  function load(file) {
+  function load(file, { startMs = 0, resume = false, notify = true } = {}) {
     pause();
     if (audioUrl) URL.revokeObjectURL(audioUrl);
     const url = URL.createObjectURL(file);
     audioUrl = url;
     ready = false;
-    position = 0;
-    update({ ms: 0, audioDuration: null, audioName: '', peaks: null });
+    position = startMs;
+    update({ ms: startMs, audioDuration: null, audioName: '', peaks: null });
     audio.onloadedmetadata = () => {
       if (audioUrl !== url || disposed) return;
       if (!Number.isFinite(audio.duration)) { report('This file has no usable duration.', true); return; }
       ready = true;
       audio.playbackRate = rate;
       update({ audioDuration: Math.max(1, Math.round(audio.duration * 1000)), audioName: file.name });
-      report('Audio loaded');
+      const target = position;
+      seek(target);
+      if (notify) report('Audio loaded');
+      if (resume) audio.play().catch(() => report('Press Play to resume this audio source.', true));
       void waveform(file, url);
     };
     audio.onerror = () => {

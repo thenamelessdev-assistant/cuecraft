@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {extname} from 'node:path';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const base='/cuecraft/';
-const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2'};
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2','.mjs':'text/javascript','.wasm':'application/wasm'};
 const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname;
   const asset=path===base?'index.html':path.startsWith(base)?path.slice(base.length):'';
@@ -27,7 +27,21 @@ try{
     await page.locator('#seek').evaluate((el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));},ms);
     await page.waitForFunction(value=>Math.abs(document.querySelector('audio').currentTime*1000-value)<2,ms);
   };
+  let modelRequests = 0;
+  await page.route('https://huggingface.co/audiojs/scnet/resolve/**', async route => {
+    modelRequests++;
+    if (process.env.CUE_MODEL_FILE) await route.fulfill({ path:process.env.CUE_MODEL_FILE, contentType:'application/octet-stream', headers:{'Access-Control-Allow-Origin':'*'} });
+    else await route.abort();
+  });
   await page.goto(url);await page.getByText('7 / 7 lines timed').waitFor();
+  assert.equal(modelRequests,0,'no model download at startup');
+  await page.getByRole('button',{name:'Audio stems',exact:true}).click();
+  assert.equal(await page.getByRole('button',{name:'Separate audio',exact:true}).isDisabled(),true);
+  await page.getByRole('button',{name:'Download model'}).click();
+  if (process.env.CUE_MODEL_FILE) await page.getByText('Model downloaded and saved in this browser.').waitFor();
+  else await page.getByRole('alert').filter({hasText:'Model download failed'}).waitFor();
+  assert.equal(modelRequests,1);
+  await page.getByRole('button',{name:'Close audio stems'}).click();
   const formats=await page.evaluate(async()=>{
     const {importTTML,exportTTML,NS}=await import('/test-codec.js');
     const root=(type,body)=>'<tt xmlns="'+NS.tt+'" xmlns:itunes="'+NS.itunes+'" xmlns:ttm="'+NS.ttm+'" itunes:timing="'+type+'"><body><div>'+body+'</div></body></tt>';
@@ -73,6 +87,39 @@ try{
   assert.equal(await page.getByLabel('End time').inputValue(),'00:01.250');
   await page.getByRole('button',{name:'Undo',exact:true}).click();
   assert.equal(await page.getByRole('button',{name:'Word',exact:true}).getAttribute('aria-pressed'),'true');
+  if (process.env.CUE_MODEL_FILE) {
+    // A synthetic tone (not a song) exercises the real model and both WAV outputs.
+    for(let i=44;i<data.length;i+=2) data.writeInt16LE(Math.round(Math.sin((i-44)/2*220*2*Math.PI/44100)*1200),i);
+    await page.locator('#audio-file').setInputFiles({name:'local-tone.wav',mimeType:'audio/wav',buffer:data});
+    await page.getByText('local-tone.wav',{exact:true}).waitFor();
+    await seek(1200);
+    await page.getByRole('button',{name:'Audio stems',exact:true}).click();
+    await page.getByText('Saved in this browser',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Separate audio',exact:true}).click();
+    await page.waitForFunction(()=>!!document.querySelector('.stem-downloads')||!!document.querySelector('.stem-dialog [role=alert]'),null,{timeout:120000});
+    assert.equal(await page.locator('.stem-dialog [role=alert]').count(),0,await page.locator('.stem-dialog [role=alert]').allTextContents());
+    for(const stem of ['Vocals WAV','Instrumental WAV']) {
+      const [file] = await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:stem}).click()]);
+      const wav=await readFile(await file.path());
+      assert.equal(wav.toString('ascii',0,4),'RIFF');
+      assert.equal(wav.readUInt16LE(20),3);
+      assert.equal(wav.readUInt32LE(24),44100);
+      assert.equal(wav.length,44+8*44100*2*4);
+    }
+    await page.getByRole('button',{name:'Close audio stems'}).click();
+    await page.getByLabel('Playback source').selectOption('vocals');
+    await page.getByText('local-tone-vocals.wav',{exact:true}).waitFor();
+    await page.waitForFunction(()=>Math.abs(document.querySelector('audio').currentTime-1.2)<.01);
+    await page.getByLabel('Playback source').selectOption('instrumental');
+    await page.getByText('local-tone-instrumental.wav',{exact:true}).waitFor();
+    await page.getByLabel('Playback source').selectOption('original');
+    await page.getByText('local-tone.wav',{exact:true}).waitFor();
+    assert.equal(modelRequests,1,'same cached model after reload and separation');
+    await page.getByRole('button',{name:/Audio stems/}).click();
+    await page.getByRole('button',{name:'Remove model'}).click();
+    await page.getByRole('button',{name:'Download model'}).waitFor();
+    console.log('Real SCNet model passed: cache, both WAV downloads, and same-position source switching.');
+  }
   assert.deepEqual(errors,[]);
   console.log('Chromium passed: XML profiles, audio playback, keyboard capture, nudge, undo/redo, export/import, autosave, and four layouts.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

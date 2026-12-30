@@ -21,6 +21,12 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npx playwright install --with-deps chromium
+      - name: Fetch pinned model for the main-branch smoke test
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          model_url=$(node --input-type=module -e "import {MODEL} from './src/stems/model.js'; console.log(MODEL.url)")
+          curl --fail --location --retry 3 --max-time 90 "$model_url" -o "$RUNNER_TEMP/scnet.int8.onnx"
+          echo "CUE_MODEL_FILE=$RUNNER_TEMP/scnet.int8.onnx" >> "$GITHUB_ENV"
       - run: npm run test:browser  # The pretest hook builds dist first.
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

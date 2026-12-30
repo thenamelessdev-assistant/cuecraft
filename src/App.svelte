@@ -6,6 +6,7 @@
   import Inspector from './components/Inspector.svelte';
   import Timeline from './components/Timeline.svelte';
   import EditorDialog from './components/EditorDialog.svelte';
+  import StemControls from './components/StemControls.svelte';
   import { createDemo } from './demo.js';
   import { createTransport } from './transport.js';
   import { clock, lineText, makeLine, fromText, interval, issues, exportTTML, importTTML, getCue, nextCue, stamp } from './timing.js';
@@ -27,6 +28,7 @@
   let undo = $state([]), redo = $state([]), saved = $state('Local draft');
   let media = $state({ ms: initialPosition, playing: false, audioDuration: null, audioName: '', peaks: null });
   let rate = $state(1);
+  let audioFile = $state(null);
   let notice = $state(null), noticeTimer;
   let modal = $state(null), dialogOrigin;
   let audio, xmlInput, audioInput, scriptPanel, transport;
@@ -204,7 +206,13 @@
     try { show({ type: 'load', title: file.name.replace(/\.[^.]+$/, ''), filename: file.name, lines: importTTML(await file.text()) }); }
     catch (error) { say(error.message, true); }
   }
-  function loadAudio(input) { const file = fileFrom(input); if (file) transport.load(file); }
+  function loadAudio(input) {
+    const file = fileFrom(input);
+    if (file) { audioFile = file; transport.load(file); }
+  }
+  function switchSource(file) {
+    transport.load(file, { startMs: transport.now(), resume: media.playing, notify: false });
+  }
   function download() {
     const problems = issues(lines);
     if (problems.length) { show({ type: 'problems', issues: problems }); return; }
@@ -217,7 +225,7 @@
     say('TTML exported');
   }
   function keydown(event) {
-    if (modal || event.isComposing || event.target.closest?.('input,textarea,select,[contenteditable]')) return;
+    if (modal || event.isComposing || event.target.closest?.('dialog,input,textarea,select,[contenteditable]')) return;
     const key = event.key.toLowerCase();
     if ((event.ctrlKey || event.metaKey) && !event.altKey && ['z', 'y'].includes(key)) {
       event.preventDefault();
@@ -273,7 +281,9 @@
   </div>
   <Timeline {lines} row={selected.row} word={selected.word} ms={media.ms} playing={media.playing} {duration} {rate} peaks={media.peaks}
     source={media.audioName || (project.demo ? 'Silent demo clock' : 'Silent timing clock')}
-    onseek={ms => transport.seek(ms)} onplay={() => transport.toggle()} onrate={value => { rate = value; transport.setRate(value); }} />
+    onseek={ms => transport.seek(ms)} onplay={() => transport.toggle()} onrate={value => { rate = value; transport.setRate(value); }}>
+    {#snippet stemTools()}<StemControls {audioFile} onsource={switchSource} />{/snippet}
+  </Timeline>
   <footer class="site-footer"><span>CUECRAFT / OPEN SOURCE</span><a href="https://github.com/thenamelessdev-assistant/cuecraft">GitHub <span aria-hidden="true">↗</span></a></footer>
 </main>
 <div id="notice" role="status" aria-live="polite" class={{ error: notice?.error }}>{notice?.message ?? ''}</div>

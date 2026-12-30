@@ -5,7 +5,7 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "test": "node --test test/timing.test.js",
+    "test": "node --test test/*.test.js",
     "test:browser": "node test/browser.mjs",
     "dev": "vite",
     "build": "vite build",
@@ -23,6 +23,9 @@
     "node": "^20.19.0 || >=22.12.0"
   },
   "dependencies": {
+    "@audio/neural-runtime": "0.2.1",
+    "@audio/neural-separate": "0.7.1",
+    "onnxruntime-web": "1.30.0",
     "svelte": "^5.64.0"
   }
 }

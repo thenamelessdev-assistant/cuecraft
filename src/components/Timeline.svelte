@@ -1,7 +1,7 @@
 <script>
   import Icon from './Icon.svelte';
   import { clock, interval, lineText } from '../timing.js';
-  let { lines, row, word, ms, duration, source, peaks, playing, rate, onseek, onplay, onrate } = $props();
+  let { lines, row, word, ms, duration, source, peaks, playing, rate, onseek, onplay, onrate, stemTools } = $props();
   let canvas = $state();
   let bounds = $derived(lines.map(interval));
   let selected = $derived(lines[row]);
@@ -68,5 +68,5 @@
       <label for="seek" class="sr">Timeline position</label><input id="seek" type="range" min="0" max={duration} step="1" value={ms} aria-valuetext={clock(ms)} oninput={event => onseek(Number(event.currentTarget.value))} />
     </div>
   </div>
-  <div class="transport-footer"><span><kbd>Space</kbd> Play / pause</span><span><kbd>M</kbd> Mark start</span><span><kbd>E</kbd> Mark end</span><span class="private"><i></i> Audio stays on this device</span></div>
+  <div class="transport-footer"><span><kbd>Space</kbd> Play / pause</span><span><kbd>M</kbd> Mark start</span><span><kbd>E</kbd> Mark end</span><div class="private stem-tools">{@render stemTools?.()}</div></div>
 </section>

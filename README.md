@@ -21,6 +21,12 @@ A local-first lyric timing studio for Spicy Lyrics. Cuecraft is an independent, 
 
 The timeline shows line clips and the individual timing marks for the selected word-synced line. The waveform is decoded locally when the browser supports it. If decoding is unavailable or the track exceeds 40 MiB or 15 minutes, playback and timing still work without a waveform. Audio and lyrics are never uploaded. The current project autosaves in browser storage; audio and undo history do not survive a reload. Export a copy before clearing site data.
 
+## Audio stems
+
+Open **Audio stems** below the timeline and choose **Download model** (12.9 MB). Once downloaded, choose **Separate audio** for a loaded local file. Select **Original**, **Vocals**, or **Instrumental** below the timeline to change playback without moving the playhead or modifying any cue. Reopen **Audio stems** to download either stem as a WAV file.
+
+Cuecraft uses the MIT-licensed [SCNet model](https://huggingface.co/audiojs/scnet) with ONNX Runtime Web in a disposable worker. Only the model is downloaded from Hugging Face; the runtime is served with the app. Your audio stays in the browser and is never sent to either host. The model is cached when storage is available and can be removed from the dialog. Generated stems stay in memory until a different audio file is opened or the page is closed; download any stems you want to keep. Separation is limited to mono or stereo tracks up to eight minutes and 100 MB. It can take several minutes, especially on slower devices.
+
 ## TTML compatibility
 
 Cuecraft uses the Spicy Lyrics / Apple-style profile:
