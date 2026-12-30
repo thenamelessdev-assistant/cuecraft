@@ -48,8 +48,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           revision="$(bash scripts/publish-pages.sh dist)"
-          printf 'revision=%s
-' "$revision" >> "$GITHUB_OUTPUT"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
       - name: Stage the exact published tree for Pages
         env:
           REVISION: ${{ steps.publish.outputs.revision }}
