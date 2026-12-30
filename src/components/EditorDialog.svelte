@@ -12,9 +12,10 @@
   const edit = { title:'Edit line', kicker:'01 / SCRIPT', action:'Save line' };
   const load = { title:'Open TTML', kicker:'PROJECT', action:'Open TTML' };
   const songwriters = { title:'Songwriter credits', kicker:'PROJECT', action:'Save credits' };
+  const lint = { title:'Project lint', kicker:'QUALITY CHECK' };
   const problems = { title:'Finish timing before export', kicker:'EXPORT CHECK' };
   const help = { title:'Find your rhythm', kicker:'GUIDE' };
-  let labels = $derived(({ paste, edit, load, songwriters, problems, help })[modal.type]);
+  let labels = $derived(({ paste, edit, load, songwriters, lint, problems, help })[modal.type]);
 
   onMount(() => {
     text = modal.text ?? '';
@@ -49,6 +50,26 @@
         <label class="field"><span class="field-label">Songwriter names</span><textarea bind:value={text} placeholder="One songwriter per line" data-initial></textarea></label>
       {:else if modal.type === 'load'}
         <p>Replace the current lyrics and songwriter credits with those from <strong>{modal.filename}</strong> ({modal.lines.length} {modal.lines.length === 1 ? 'line' : 'lines'})? Your current audio stays loaded. You can undo this change.</p>
+      {:else if modal.type === 'lint'}
+        <p>Check your project before exporting. Errors block Cuecraft export; warnings and hints need your judgment. This is not the Discord bot and does not guarantee acceptance.</p>
+        <div class="lint-summary" aria-label="Finding counts">
+          {#each ['error', 'warning', 'hint'] as severity}
+            <span class={'lint-count ' + severity}><strong>{modal.findings.filter(finding => finding.severity === severity).length}</strong> {severity}{modal.findings.filter(finding => finding.severity === severity).length === 1 ? '' : 's'}</span>
+          {/each}
+        </div>
+        {#if modal.findings.length}
+          <ol class="lint-findings">
+            {#each modal.findings as finding}
+              <li class={'lint-finding ' + finding.severity}>
+                <div><strong>{finding.severity}</strong> <span class="lint-code">{finding.code}</span></div>
+                <p>{finding.message}</p>
+                {#if finding.line != null}<button type="button" class="lint-jump" onclick={() => onjump(finding.line, finding.word ?? 0)}>Go to line {finding.line + 1}{finding.word != null ? ', word ' + (finding.word + 1) : ''} →</button>{/if}
+              </li>
+            {/each}
+          </ol>
+        {:else}
+          <p class="lint-clear">No issues found in the supported checks. Listen through and review your credits before publishing.</p>
+        {/if}
       {:else if modal.type === 'problems'}
         <p>{modal.issues.length} {modal.issues.length === 1 ? 'item needs' : 'items need'} attention.</p>
         <ol class="export-issues">

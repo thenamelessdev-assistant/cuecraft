@@ -29,6 +29,8 @@ Cuecraft uses the MIT-licensed [SCNet model](https://huggingface.co/audiojs/scne
 
 ## TTML compatibility
 
+Use **Lint** next to Songwriters to check the current project before export. Errors identify problems that prevent Cuecraft from exporting; warnings flag likely mistakes, and hints highlight things to review by ear or against the credits. Click a finding to jump to its line or word. These are Cuecraft's own checks, not the private Discord bot's rules; a clean report does not guarantee acceptance. The linter checks the editable project only, not arbitrary TTML structures (including backing vocals, which Cuecraft cannot import).
+
 Cuecraft uses the Spicy Lyrics / Apple-style profile:
 
 - Line-only projects declare `itunes:timing="Line"` and use timed text paragraphs.

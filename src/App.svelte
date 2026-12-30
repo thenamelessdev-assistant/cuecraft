@@ -9,6 +9,7 @@
   import StemControls from './components/StemControls.svelte';
   import { createDemo } from './demo.js';
   import { createTransport } from './transport.js';
+  import { lintProject } from './lint.js';
   import { clock, lineText, makeLine, fromText, interval, issues, exportTTML, importTTML, getCue, nextCue, stamp } from './timing.js';
 
   const storageKey = 'cuecraft.project.v1';
@@ -271,6 +272,7 @@
     <div class="project-tools">
       <div class="save"><i></i><span>{saved}</span></div>
       <button class="btn" onclick={() => show({type:'songwriters', text:(project.songwriters ?? []).join('\n')})}>Songwriters{project.songwriters?.length ? ' (' + project.songwriters.length + ')' : ''}</button>
+      <button class="btn" onclick={() => show({type:'lint', findings:lintProject(lines, project.songwriters, media.audioDuration)})}>Lint</button>
       <button class="iconbtn" aria-label="Undo" title="Undo (Ctrl/⌘ Z)" disabled={!undo.length} onclick={() => history(undo, redo)}><Icon name="undo" /></button>
       <button class="iconbtn" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)" disabled={!redo.length} onclick={() => history(redo, undo)}><Icon name="redo" /></button>
       <button class="iconbtn" aria-label="Help and shortcuts" title="Help and shortcuts" onclick={() => show({type:'help'})}><Icon name="help" /></button>
@@ -294,4 +296,4 @@
   <footer class="site-footer"><span>CUECRAFT / OPEN SOURCE</span><a href="https://github.com/thenamelessdev-assistant/cuecraft">GitHub <span aria-hidden="true">↗</span></a></footer>
 </main>
 <div id="notice" role="status" aria-live="polite" class={{ error: notice?.error }}>{notice?.message ?? ''}</div>
-{#if modal}<EditorDialog {modal} onclose={dismiss} onsubmit={submit} ondeleteline={deleteLine} onjump={row => { void dismiss(false); void select(row, { focus:true, seekTo:true }); }} />{/if}
+{#if modal}<EditorDialog {modal} onclose={dismiss} onsubmit={submit} ondeleteline={deleteLine} onjump={(row, word = 0) => { void dismiss(false); void select(row, { word, focus:true, seekTo:true }); }} />{/if}

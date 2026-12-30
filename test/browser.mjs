@@ -60,6 +60,13 @@ try{
   await page.getByLabel('Lyric text').fill('New morning\nSky turns gold');
   await page.getByLabel('Initial timing mode').selectOption('word');
   await page.getByRole('button',{name:'Add lyrics'}).click();
+  await page.getByRole('button',{name:'Lint',exact:true}).click();
+  await page.getByRole('heading',{name:'Project lint'}).waitFor();
+  await page.getByText('songwriters-missing',{exact:true}).waitFor();
+  await page.getByText('timing-missing',{exact:true}).first().waitFor();
+  await page.getByRole('button',{name:'Go to line 2, word 1'}).click();
+  assert.equal(await page.getByRole('dialog').count(),0);
+  await page.locator('[data-row="0"]').click();
   await page.getByRole('button',{name:'Export TTML'}).click();await page.getByRole('heading',{name:'Finish timing before export'}).waitFor();
   await page.getByRole('button',{name:'Close dialog'}).click();
   // An eight-second silent PCM fixture exercises local audio decoding without using a song.
@@ -97,6 +104,9 @@ try{
   await page.reload();await page.getByText('2 / 2 lines timed').waitFor();assert.equal(await page.getByLabel('Project title').inputValue(),'roundtrip');
   await page.getByRole('button',{name:'Songwriters (3)',exact:true}).click();
   assert.equal(await page.getByLabel('Songwriter names').inputValue(),writers);
+  await page.getByRole('button',{name:'Close dialog'}).click();
+  await page.getByRole('button',{name:'Lint',exact:true}).click();
+  await page.getByText('No issues found in the supported checks.',{exact:false}).waitFor();
   await page.getByRole('button',{name:'Close dialog'}).click();
   for(const width of [375,768,1024,1440]){
     await page.setViewportSize({width,height:850});

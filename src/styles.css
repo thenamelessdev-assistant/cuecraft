@@ -833,6 +833,18 @@ dialog {
 dialog::backdrop {
   background: #080b08ba;
 }
+.lint-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.lint-count { border: 1px solid var(--stroke); border-radius: 6px; padding: 6px 10px; background: var(--lift); font-size: .8rem; }
+.lint-count.error, .lint-finding.error > div { color: #ff9f98; }
+.lint-count.warning, .lint-finding.warning > div { color: #f0c87b; }
+.lint-count.hint, .lint-finding.hint > div { color: #b6d78a; }
+.lint-findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lint-finding { border: 1px solid var(--stroke); border-radius: 8px; padding: 10px 12px; background: var(--lift); }
+.lint-finding > div { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; }
+.lint-code { color: var(--muted); margin-left: 5px; text-transform: none; overflow-wrap: anywhere; }
+#dialog-body .lint-finding p { margin: 6px 0; color: var(--text); }
+.lint-jump { color: var(--accent); min-height: 36px; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.lint-clear { border-left: 3px solid var(--accent); padding-left: 12px; }
 dialog header,
 dialog footer {
   display: flex;
