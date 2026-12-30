@@ -46,8 +46,8 @@ try{
     const {importTTML,exportTTML,NS}=await import('/test-codec.js');
     const root=(type,body)=>'<tt xmlns="'+NS.tt+'" xmlns:itunes="'+NS.itunes+'" xmlns:ttm="'+NS.ttm+'" itunes:timing="'+type+'"><body><div>'+body+'</div></body></tt>';
     const read=xml=>new DOMParser().parseFromString(xml,'application/xml');
-    const line=importTTML(root('Line','<p begin="00:01.025" end="00:02.100">Blue &amp; gray</p>'));
-    const word=importTTML(root('Word','<p begin="1.02s" end="2s" ttm:agent="v2"><span begin="1.02s" end="1.5s">Quiet</span> <span begin="1.5s" end="2s">rain</span></p>'));
+    const {lines:line}=importTTML(root('Line','<p begin="00:01.025" end="00:02.100">Blue &amp; gray</p>'));
+    const {lines:word}=importTTML(root('Word','<p begin="1.02s" end="2s" ttm:agent="v2"><span begin="1.02s" end="1.5s">Quiet</span> <span begin="1.5s" end="2s">rain</span></p>'));
     let refused=false;try{importTTML(root('Word','<p><span ttm:role="x-bg">Extra</span></p>'));}catch{refused=true;}
     const doc=read(exportTTML([...line,{...word[0],words:word[0].words.map(w=>({...w,b:w.b+2000,e:w.e+2000}))}]));
     const p=doc.getElementsByTagNameNS(NS.tt,'p');
@@ -72,11 +72,32 @@ try{
   assert.equal(await page.getByLabel('Start time').inputValue(),'00:02.400');
   await page.getByRole('button',{name:'Undo',exact:true}).click();assert.equal(await page.getByLabel('Start time').inputValue(),'00:02.350');
   await page.getByRole('button',{name:'Redo',exact:true}).click();assert.equal(await page.getByLabel('Start time').inputValue(),'00:02.400');
+  const writers = 'Éva & Friends\nLee, Sam\n李 小明';
+  await page.getByRole('button',{name:'Songwriters',exact:true}).click();
+  await page.getByLabel('Songwriter names').fill(writers);
+  await page.getByRole('button',{name:'Save credits'}).click();
+  await page.reload();
+  await page.getByRole('button',{name:'Songwriters (3)',exact:true}).click();
+  assert.equal(await page.getByLabel('Songwriter names').inputValue(),writers);
+  await page.getByRole('button',{name:'Close dialog'}).click();
   const downloadPromise=page.waitForEvent('download');await page.getByRole('button',{name:'Export TTML'}).click();const download=await downloadPromise;const xml=await readFile(await download.path(),'utf8');
   assert.match(xml,/itunes:timing="Word"/);assert.match(xml,/begin="00:00.300" end="00:00.720">New/);assert.match(xml,/begin="00:02.400" end="00:02.900">gold/);
+  const creditNames = await page.evaluate(source => {
+    const doc = new DOMParser().parseFromString(source,'application/xml');
+    return [...doc.querySelectorAll('head > metadata > iTunesMetadata > songwriters > songwriter')]
+      .map(node => [node.namespaceURI, node.textContent]);
+  },xml);
+  assert.deepEqual(creditNames,writers.split('\n').map(name=>['http://music.apple.com/lyric-ttml-internal',name]));
+  await page.getByRole('button',{name:'Songwriters (3)',exact:true}).click();
+  await page.getByLabel('Songwriter names').fill('');
+  await page.getByRole('button',{name:'Save credits'}).click();
+  await page.getByRole('button',{name:'Songwriters',exact:true}).waitFor();
   await page.locator('#xml-file').setInputFiles({name:'roundtrip.ttml',mimeType:'application/ttml+xml',buffer:Buffer.from(xml)});
   await page.getByRole('dialog').getByRole('button',{name:'Open TTML'}).click();
   await page.reload();await page.getByText('2 / 2 lines timed').waitFor();assert.equal(await page.getByLabel('Project title').inputValue(),'roundtrip');
+  await page.getByRole('button',{name:'Songwriters (3)',exact:true}).click();
+  assert.equal(await page.getByLabel('Songwriter names').inputValue(),writers);
+  await page.getByRole('button',{name:'Close dialog'}).click();
   for(const width of [375,768,1024,1440]){
     await page.setViewportSize({width,height:850});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'horizontal overflow at '+width);

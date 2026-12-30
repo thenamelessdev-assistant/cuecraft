@@ -145,10 +145,10 @@
     await tick();
     if (restoreFocus) dialogOrigin?.focus({ preventScroll: true });
   }
-  async function replace(title, imported) {
+  async function replace(title, imported, songwriters = project.songwriters ?? []) {
     transport.pause();
     change(() => {
-      project = { title, lines: imported, demo: false };
+      project = { title, lines: imported, songwriters, demo: false };
       selected = { row: 0, word: 0 };
       resetCapture();
     });
@@ -168,8 +168,14 @@
   }
   function submit({ text, mode, apply, voice }) {
     if (modal.type === 'load') {
-      void replace(modal.title, $state.snapshot(modal.lines));
+      void replace(modal.title, $state.snapshot(modal.lines), $state.snapshot(modal.songwriters));
       say('TTML imported');
+    } else if (modal.type === 'songwriters') {
+      const songwriters = text.split(/\r?\n/).map(name => name.trim()).filter(Boolean);
+      if (JSON.stringify(songwriters) !== JSON.stringify(project.songwriters ?? [])) {
+        change(() => { project.songwriters = songwriters; });
+        say(songwriters.length ? 'Songwriter credits saved' : 'Songwriter credits removed');
+      }
     } else if (modal.type === 'paste') {
       const imported = fromText(text, mode);
       if (!imported.length) return 'Paste at least one lyric line.';
@@ -203,7 +209,7 @@
   async function openTtml(input) {
     const file = fileFrom(input);
     if (!file) return;
-    try { show({ type: 'load', title: file.name.replace(/\.[^.]+$/, ''), filename: file.name, lines: importTTML(await file.text()) }); }
+    try { show({ type: 'load', title: file.name.replace(/\.[^.]+$/, ''), filename: file.name, ...importTTML(await file.text()) }); }
     catch (error) { say(error.message, true); }
   }
   function loadAudio(input) {
@@ -216,7 +222,7 @@
   function download() {
     const problems = issues(lines);
     if (problems.length) { show({ type: 'problems', issues: problems }); return; }
-    const url = URL.createObjectURL(new Blob([exportTTML(lines)], { type: 'application/ttml+xml;charset=utf-8' }));
+    const url = URL.createObjectURL(new Blob([exportTTML(lines, project.songwriters)], { type: 'application/ttml+xml;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = (project.title.trim().replace(/[<>:"/\\|?*\u0000-\u001f]/gu, '-') || 'lyrics') + '.ttml';
@@ -264,6 +270,7 @@
     </div>
     <div class="project-tools">
       <div class="save"><i></i><span>{saved}</span></div>
+      <button class="btn" onclick={() => show({type:'songwriters', text:(project.songwriters ?? []).join('\n')})}>Songwriters{project.songwriters?.length ? ' (' + project.songwriters.length + ')' : ''}</button>
       <button class="iconbtn" aria-label="Undo" title="Undo (Ctrl/⌘ Z)" disabled={!undo.length} onclick={() => history(undo, redo)}><Icon name="undo" /></button>
       <button class="iconbtn" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)" disabled={!redo.length} onclick={() => history(redo, undo)}><Icon name="redo" /></button>
       <button class="iconbtn" aria-label="Help and shortcuts" title="Help and shortcuts" onclick={() => show({type:'help'})}><Icon name="help" /></button>

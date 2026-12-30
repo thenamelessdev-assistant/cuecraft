@@ -950,6 +950,8 @@ dialog footer {
   }
   .project-tools {
     margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
   .studio {
     grid-template-columns: 1fr;

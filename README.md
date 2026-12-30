@@ -34,7 +34,8 @@ Cuecraft uses the Spicy Lyrics / Apple-style profile:
 - Line-only projects declare `itunes:timing="Line"` and use timed text paragraphs.
 - Word and mixed projects declare `itunes:timing="Word"`. Words are individual timed spans, and each line-timed cue is exported as a single span covering the whole line, so a word-profile consumer won’t skip it.
 - Vocal agents use `ttm:agent` (`v1` and `v2`), and lines carry `itunes:key` identifiers. Spaces between spans are retained; touching imported spans can represent parts of the same word.
-- Cuecraft supports plain text and flat timed spans, not full general-purpose TTML. It does not author translations, romanization, backing-vocal layers, or songwriter metadata. The importer refuses files containing those extensions rather than silently discarding them.
+- Use **Songwriters** next to the project title to enter one credit per line. Credits autosave and round-trip via the Spicy Lyrics-compatible iTunes metadata block in exported TTML.
+- Cuecraft supports plain text and flat timed spans, not full general-purpose TTML. It does not author translations, romanization, or backing-vocal layers. The importer refuses files containing those extensions rather than silently discarding them.
 
 The format was checked against the upstream [Spicy Lyrics exporter](https://github.com/spicylyrics/ttml-tool/blob/1c9bc2eb5951eeb087ddf12acc6cc76033424c5a/src/modules/project/logic/ttml-writer.ts) and [mobile consumer](https://github.com/spicylyrics/mobile/blob/f005aaa33a51d1fedfab8af15fce9f929dc41407/core/src/main/kotlin/com/tx24/spicyplayer/lyrics/spicy/parser/TtmlLyricsParser.kt). Cuecraft does not copy or bundle either implementation. Browser tests cover the supported export structures and round trips, not playback inside the Spicy Lyrics app.
 

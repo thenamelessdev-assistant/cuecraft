@@ -11,9 +11,10 @@
   const paste = { title:'Paste lyrics', kicker:'01 / SCRIPT', action:'Add lyrics' };
   const edit = { title:'Edit line', kicker:'01 / SCRIPT', action:'Save line' };
   const load = { title:'Open TTML', kicker:'PROJECT', action:'Open TTML' };
+  const songwriters = { title:'Songwriter credits', kicker:'PROJECT', action:'Save credits' };
   const problems = { title:'Finish timing before export', kicker:'EXPORT CHECK' };
   const help = { title:'Find your rhythm', kicker:'GUIDE' };
-  let labels = $derived(({ paste, edit, load, problems, help })[modal.type]);
+  let labels = $derived(({ paste, edit, load, songwriters, problems, help })[modal.type]);
 
   onMount(() => {
     text = modal.text ?? '';
@@ -43,8 +44,11 @@
         <label class="field"><span class="field-label">Vocal agent</span><select bind:value={voice}><option value="v1">Voice 1</option><option value="v2">Voice 2</option></select></label>
         <p>Changing the number of words resets their timings. Line timings are kept.</p>
         <button type="button" class="btn danger" onclick={ondeleteline}>Delete this line</button>
+      {:else if modal.type === 'songwriters'}
+        <p>Enter one credited songwriter per line, in the order they should appear. Credits are included in the exported TTML.</p>
+        <label class="field"><span class="field-label">Songwriter names</span><textarea bind:value={text} placeholder="One songwriter per line" data-initial></textarea></label>
       {:else if modal.type === 'load'}
-        <p>Replace the current lyrics with {modal.lines.length} {modal.lines.length === 1 ? 'line' : 'lines'} from <strong>{modal.filename}</strong>? Your current audio stays loaded. You can undo this change.</p>
+        <p>Replace the current lyrics and songwriter credits with those from <strong>{modal.filename}</strong> ({modal.lines.length} {modal.lines.length === 1 ? 'line' : 'lines'})? Your current audio stays loaded. You can undo this change.</p>
       {:else if modal.type === 'problems'}
         <p>{modal.issues.length} {modal.issues.length === 1 ? 'item needs' : 'items need'} attention.</p>
         <ol class="export-issues">

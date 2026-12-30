@@ -54,12 +54,14 @@ export function issues(lines) {
 export function escapeXml(s) {
   return String(s).replace(/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu,'\uFFFD').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 }
-export function exportTTML(lines) {
+export function exportTTML(lines, songwriters = []) {
   const problems = issues(lines);
   if (problems.length) throw Error(problems[0].message);
   const word=lines.some(l=>l.mode==='word');
   const end=Math.max(...lines.map(l=>interval(l).e));
   const agent = id => '<ttm:agent type="person" xml:id="'+id+'"/>';
+  const names = songwriters.map(name=>name.trim()).filter(Boolean);
+  const credits = names.length ? '<iTunesMetadata xmlns="'+NS.itunes+'"><songwriters>'+names.map(name=>'<songwriter>'+escapeXml(name)+'</songwriter>').join('')+'</songwriters></iTunesMetadata>' : '';
   const times = ({b,e}) => 'begin="'+clock(b)+'" end="'+clock(e)+'"';
   const span = w => '<span '+times(w)+'>'+escapeXml(w.text)+'</span>';
   const paragraphs = lines.map((l,i)=>{
@@ -68,7 +70,7 @@ export function exportTTML(lines) {
     return '      <p '+times(bounds)+' ttm:agent="'+(l.voice==='v2'?'v2':'v1')+'" itunes:key="L'+(i+1)+'">'+content+'</p>';
   });
   return ['<?xml version="1.0" encoding="UTF-8"?>','<tt xmlns="'+NS.tt+'" xmlns:ttm="'+NS.ttm+'" xmlns:itunes="'+NS.itunes+'" itunes:timing="'+(word?'Word':'Line')+'">',
-    '  <head><metadata>'+agent('v1')+(lines.some(l=>l.voice==='v2')?agent('v2'):'')+'</metadata></head>',
+    '  <head><metadata>'+agent('v1')+(lines.some(l=>l.voice==='v2')?agent('v2'):'')+credits+'</metadata></head>',
     '  <body dur="'+clock(end)+'">','    <div '+times({b:interval(lines[0]).b,e:end})+'>',...paragraphs,'    </div>','  </body>','</tt>',''].join('\n');
 }
 export function importTTML(xml) {
@@ -78,7 +80,15 @@ export function importTTML(xml) {
   const all = [...root.getElementsByTagName('*')];
   const ps=all.filter(p=>p.localName==='p');
   if (!ps.length) throw Error('No lyric lines were found.');
-  if (all.some(el=>el.hasAttributeNS(NS.ttm,'role') || ['translations','transliterations','songwriters','meta'].includes(el.localName) || el.hasAttribute('timeContainer'))) throw Error('This TTML uses extensions Cuecraft cannot preserve (such as backing vocals, translations or credits). The file was not changed.');
+  const songwriterGroups = all.filter(el=>el.localName==='songwriters');
+  const inHead = el => el.parentElement?.localName==='iTunesMetadata'
+    && el.parentElement.parentElement?.localName==='metadata'
+    && el.parentElement.parentElement.parentElement?.localName==='head'
+    && el.parentElement.parentElement.parentElement.parentElement===root;
+  if (all.some(el=>el.hasAttributeNS(NS.ttm,'role') || ['translations','transliterations','meta'].includes(el.localName) || el.hasAttribute('timeContainer'))
+    || songwriterGroups.some(el=>!inHead(el) || [...el.children].some(child=>child.localName!=='songwriter' || child.children.length))
+    || all.some(el=>el.localName==='songwriter' && !songwriterGroups.includes(el.parentElement))) throw Error('This TTML uses extensions Cuecraft cannot preserve (such as backing vocals, translations or unsupported metadata). The file was not changed.');
+  const songwriters = songwriterGroups.flatMap(el=>[...el.children].map(child=>child.textContent.trim()).filter(Boolean));
   const profile=root.getAttributeNS(NS.itunes,'timing')?.toLowerCase();
   const time=(p,attr)=>{
     if (!p.hasAttribute(attr)) return null;
@@ -86,7 +96,7 @@ export function importTTML(xml) {
     if (v==null) throw Error('Unsupported timestamp: '+p.getAttribute(attr));
     return v;
   };
-  return ps.map(p=>{
+  const lines = ps.map(p=>{
     const b=time(p,'begin'), e=time(p,'end');
     const voice=p.getAttributeNS(NS.ttm,'agent') ?? 'v1';
     if (voice!=='v1' && voice!=='v2') throw Error('Only v1 and v2 vocal agents are supported.');
@@ -109,6 +119,7 @@ export function importTTML(xml) {
     if (profile==='line' || (words.length===1 && /\s/u.test(words[0].text) && words[0].b===b && words[0].e===e)) return {...makeLine(words.map(w=>w.text+w.gap).join('')),b:b??words[0].b,e:e??words.at(-1).e,voice};
     return {mode:'word',b,e,voice,words};
   });
+  return { lines, songwriters };
 }
 export const getCue=(lines,{row,word})=>lines[row]?.mode==='word' ? lines[row].words[word] : lines[row];
 export function nextCue(lines,{row,word}) {
