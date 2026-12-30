@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {clock,parseTime,makeLine,lineText,issues,exportTTML,stamp,nextCue} from '../timing.js';
+import {clock,parseTime,makeLine,lineText,issues,exportTTML,stamp,nextCue} from '../src/timing.js';
 const line=(text,b,e)=>({...makeLine(text),b,e});
 test('clock times and decimal offsets round trip to milliseconds',()=>{
   for(const time of [0,11,3599999,3600000,347145678]) assert.equal(parseTime(clock(time)),time);

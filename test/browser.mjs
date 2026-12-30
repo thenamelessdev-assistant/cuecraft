@@ -1,28 +1,35 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
+import {extname} from 'node:path';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const mime={ '/':'text/html','/app.js':'text/javascript','/timing.js':'text/javascript','/style.css':'text/css','/mark.svg':'image/svg+xml','/fonts/inter.woff2':'font/woff2','/fonts/jetbrainsmono.woff2':'font/woff2' };
+const base='/cuecraft/';
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2'};
 const server=createServer(async(req,res)=>{
-  const path=req.url.split('?')[0]; if(!Object.hasOwn(mime,path)){res.writeHead(404).end();return;}
-  res.setHeader('Content-Type',mime[path]);res.end(await readFile(new URL('..'+(path==='/'?'/index.html':path),import.meta.url)));
+  const path=new URL(req.url,'http://localhost').pathname;
+  const asset=path===base?'index.html':path.startsWith(base)?path.slice(base.length):'';
+  const source=path==='/test-codec.js'?'../src/timing.js':asset.split('/').every(part => /^[a-z0-9_.-]+$/i.test(part))&&!asset.includes('..')?'../dist/'+asset:null;
+  if(!source){res.writeHead(404).end();return;}
+  try{
+    const data=await readFile(new URL(source,import.meta.url));
+    res.setHeader('Content-Type',mime[extname(source)]??'application/octet-stream');res.end(data);
+  }catch{res.writeHead(404).end();}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-const url='http://127.0.0.1:'+server.address().port;
+const url='http://127.0.0.1:'+server.address().port+base;
 let browser;
 try{
   browser=await chromium.launch({args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
   page.setDefaultTimeout(8000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  const idle=()=>page.waitForFunction(()=>document.getElementById('progress').max>0);
   const seek=async ms=>{
     await page.locator('#seek').evaluate((el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));},ms);
     await page.waitForFunction(value=>Math.abs(document.querySelector('audio').currentTime*1000-value)<2,ms);
   };
-  await page.goto(url);await idle();await page.getByText('7 / 7 lines timed').waitFor();
+  await page.goto(url);await page.getByText('7 / 7 lines timed').waitFor();
   const formats=await page.evaluate(async()=>{
-    const {importTTML,exportTTML,NS}=await import('/timing.js');
+    const {importTTML,exportTTML,NS}=await import('/test-codec.js');
     const root=(type,body)=>'<tt xmlns="'+NS.tt+'" xmlns:itunes="'+NS.itunes+'" xmlns:ttm="'+NS.ttm+'" itunes:timing="'+type+'"><body><div>'+body+'</div></body></tt>';
     const read=xml=>new DOMParser().parseFromString(xml,'application/xml');
     const line=importTTML(root('Line','<p begin="00:01.025" end="00:02.100">Blue &amp; gray</p>'));
@@ -59,8 +66,13 @@ try{
   for(const width of [375,768,1024,1440]){
     await page.setViewportSize({width,height:850});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'horizontal overflow at '+width);
-    assert.equal(await page.locator('#export').isVisible(),true);
+    assert.equal(await page.getByRole('button',{name:'Export TTML',exact:true}).isVisible(),true);
   }
+  await page.getByRole('button',{name:'Line',exact:true}).click();
+  assert.equal(await page.getByLabel('Start time').inputValue(),'00:00.300');
+  assert.equal(await page.getByLabel('End time').inputValue(),'00:01.250');
+  await page.getByRole('button',{name:'Undo',exact:true}).click();
+  assert.equal(await page.getByRole('button',{name:'Word',exact:true}).getAttribute('aria-pressed'),'true');
   assert.deepEqual(errors,[]);
   console.log('Chromium passed: XML profiles, audio playback, keyboard capture, nudge, undo/redo, export/import, autosave, and four layouts.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

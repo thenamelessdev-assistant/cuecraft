@@ -1,0 +1,64 @@
+<script>
+  import { onMount } from 'svelte';
+  import Icon from './Icon.svelte';
+  let { modal, onclose, onsubmit, ondeleteline, onjump } = $props();
+  let dialog;
+  let text = $state('');
+  let mode = $state('line');
+  let apply = $state('replace');
+  let voice = $state('v1');
+  let error = $state('');
+  const paste = { title:'Paste lyrics', kicker:'01 / SCRIPT', action:'Add lyrics' };
+  const edit = { title:'Edit line', kicker:'01 / SCRIPT', action:'Save line' };
+  const load = { title:'Open TTML', kicker:'PROJECT', action:'Open TTML' };
+  const problems = { title:'Finish timing before export', kicker:'EXPORT CHECK' };
+  const help = { title:'Find your rhythm', kicker:'GUIDE' };
+  let labels = $derived(({ paste, edit, load, problems, help })[modal.type]);
+
+  onMount(() => {
+    text = modal.text ?? '';
+    voice = modal.voice ?? 'v1';
+    apply = modal.append ? 'append' : 'replace';
+    dialog.showModal();
+    dialog.querySelector('[data-initial]')?.focus();
+  });
+
+  function submit(event) {
+    event.preventDefault();
+    error = onsubmit({ text, mode, apply, voice }) ?? '';
+  }
+</script>
+
+<dialog bind:this={dialog} aria-labelledby="dialog-title" onclose={onclose}>
+  <form onsubmit={submit}>
+    <header><div><div class="eyebrow">{labels.kicker}</div><h2 id="dialog-title">{labels.title}{modal.type === 'edit' ? ' ' + modal.lineNumber : ''}</h2></div><button type="button" class="iconbtn" aria-label="Close dialog" onclick={() => dialog.close()}><Icon name="close" /></button></header>
+    <div id="dialog-body">
+      {#if modal.type === 'paste'}
+        <p>Put one lyric line on each row. Appending preserves your existing timings.</p>
+        <label class="field"><span class="field-label">Lyric text</span><textarea bind:value={text} placeholder="One lyric line per row" data-initial></textarea></label>
+        <label class="field"><span class="field-label">Initial timing mode</span><select bind:value={mode}><option value="line">Line by line</option><option value="word">Word by word</option></select></label>
+        <label class="field"><span class="field-label">Apply to</span><select bind:value={apply}>{#if modal.append}<option value="append">Append to this project</option>{/if}<option value="replace">Replace all lyrics</option></select></label>
+      {:else if modal.type === 'edit'}
+        <label class="field"><span class="field-label">Lyric text</span><input bind:value={text} data-initial /></label>
+        <label class="field"><span class="field-label">Vocal agent</span><select bind:value={voice}><option value="v1">Voice 1</option><option value="v2">Voice 2</option></select></label>
+        <p>Changing the number of words resets their timings. Line timings are kept.</p>
+        <button type="button" class="btn danger" onclick={ondeleteline}>Delete this line</button>
+      {:else if modal.type === 'load'}
+        <p>Replace the current lyrics with {modal.lines.length} {modal.lines.length === 1 ? 'line' : 'lines'} from <strong>{modal.filename}</strong>? Your current audio stays loaded. You can undo this change.</p>
+      {:else if modal.type === 'problems'}
+        <p>{modal.issues.length} {modal.issues.length === 1 ? 'item needs' : 'items need'} attention.</p>
+        <ol class="export-issues">
+          {#each modal.issues as issue}
+            <li>{#if issue.line == null}{issue.message}{:else}<button type="button" onclick={() => onjump(issue.line)}>Line {String(issue.line + 1).padStart(2, '0')} — {issue.message}</button>{/if}</li>
+          {/each}
+        </ol>
+      {:else}
+        <p>Load a local audio file and paste lyrics. Select a line, choose Line or Word mode, then play and tap start on each cue. Mark end to leave space before the next cue or finish the track.</p>
+        <dl class="shortcuts"><dt><kbd>Space</kbd></dt><dd>Play or pause</dd><dt><kbd>M</kbd> / <kbd>E</kbd></dt><dd>Mark start / end</dd><dt><kbd>←</kbd> / <kbd>→</kbd></dt><dd>Skip two seconds outside editing controls</dd><dt><kbd>Ctrl/⌘ Z</kbd></dt><dd>Undo · add Shift to redo</dd></dl>
+        <p>Click a timeline position to seek. Double-click a lyric row to jump to its start, or enter exact times in the inspector. Cue data autosaves in this browser; audio must be reloaded after refresh.</p>
+      {/if}
+      {#if labels.action}<p class="dialog-error" role="alert">{error}</p>{/if}
+    </div>
+    <footer><button type="button" class="btn" onclick={() => dialog.close()}>{labels.action ? 'Cancel' : 'Close'}</button>{#if labels.action}<button type="submit" class="btn lime">{labels.action}</button>{/if}</footer>
+  </form>
+</dialog>

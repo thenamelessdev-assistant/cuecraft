@@ -34,14 +34,27 @@ The format was checked against the upstream [Spicy Lyrics exporter](https://gith
 
 ## Develop
 
-Cuecraft is plain HTML, CSS, and JavaScript with no runtime dependencies or build step. Serve it with any static HTTP server. To run the included checks and local server:
+Cuecraft uses **Svelte 5** (no SvelteKit), **Vite**, and **Tailwind CSS 4**. It is still a browser-only static app: no backend, accounts, or upload service. Use Node 22.12+ (or Node 20.19+).
 
 ```sh
 npm ci
-npm test
+npm run dev           # Vite dev server with hot reload
+npm run build         # static site in dist/
+npm run preview       # preview the production build
+npm test              # TTML and timing unit tests
 npx playwright install chromium
-npm run test:browser
-npm run dev   # http://127.0.0.1:4173
+npm run test:browser  # builds and tests under /cuecraft/
 ```
+
+### Code layout
+
+- `src/App.svelte`: editing state, history, project actions, and keyboard shortcuts.
+- `src/components/`: script, preview, inspector, timeline, and dialogs.
+- `src/timing.js` and `src/transport.js`: TTML/timing logic and local media playback.
+- `src/styles.css`: Tailwind tokens, shared control styles, and timeline/monitor styling.
+
+### Deployment
+
+On a push to `main`, GitHub Actions tests the production build, commits only the generated site to `gh-pages`, and deploys the exact published commit to GitHub Pages. The deploy job uses native Pages Actions because pushes made with `GITHUB_TOKEN` do not start a second branch-based Pages build. For a fork, set **Settings → Pages → Source** to **GitHub Actions**; no personal token or repository secret is required. Do not edit `gh-pages` directly.
 
 MIT licensed.
