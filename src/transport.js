@@ -66,7 +66,12 @@ export function createTransport(audio, { initialPosition, duration, update, repo
 
   async function waveform(file, track) {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext || file.size > 40 * 1024 * 1024 || audio.duration > 900) return;
+    // Uncompressed WAVs are much larger than compressed tracks of the same duration.
+    const limit = /\.wav$/i.test(file.name) ? 256 : 40;
+    if (!AudioContext || file.size > limit * 1024 * 1024 || audio.duration > 900) {
+      report('Audio loaded, but its waveform is unavailable (unsupported or too large).', true);
+      return;
+    }
     let decoder;
     try {
       decoder = new AudioContext({ sampleRate: 16000 });
@@ -82,7 +87,9 @@ export function createTransport(audio, { initialPosition, duration, update, repo
         }
       }
       update({ peaks });
-    } catch { /* Some playable media cannot be decoded for waveform display. */ }
+    } catch {
+      if (waveformTrack === track && !disposed) report('Audio loaded, but this browser could not decode its waveform.', true);
+    }
     finally {
       if (context === decoder) context = null;
       if (decoder && decoder.state !== 'closed') decoder.close().catch(() => {});
@@ -96,8 +103,7 @@ export function createTransport(audio, { initialPosition, duration, update, repo
     audioUrl = url;
     ready = false;
     position = startMs;
-    // Stems share the original time axis. Keep the mix waveform as a fixed
-    // reference, even when a stem WAV exceeds the visualizer's decode limit.
+    // Stems share the original time axis, so keep the mix waveform as a fixed reference.
     const track = sameTrack ? waveformTrack : (waveformTrack = {});
     update(sameTrack ? { ms: startMs } : { ms: startMs, audioDuration: null, audioName: '', peaks: null });
     audio.onloadedmetadata = () => {

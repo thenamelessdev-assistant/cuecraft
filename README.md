@@ -21,7 +21,7 @@ Use **Duplicate line below** in the inspector to insert a copy of the selected l
 | Up / Down | Select previous / next when a lyric row is focused |
 | Ctrl or Command + Z | Undo; hold Shift to redo |
 
-The timeline shows line clips and the individual timing marks for the selected word-synced line. The waveform is decoded locally when the browser supports it. If decoding is unavailable or the track exceeds 40 MiB or 15 minutes, playback and timing still work without a waveform. Audio and lyrics are never uploaded. The current project autosaves in browser storage; audio and undo history do not survive a reload. Export a copy before clearing site data.
+The timeline shows line clips and the individual timing marks for the selected word-synced line. The waveform is decoded locally when the browser supports it. If decoding is unavailable or the track exceeds 15 minutes, 256 MiB for WAV files, or 40 MiB for other formats, playback and timing still work without a waveform. Large WAVs can use substantial memory while decoding. Audio and lyrics are never uploaded. The current project autosaves in browser storage; audio and undo history do not survive a reload. Export a copy before clearing site data.
 
 ## Audio stems
 

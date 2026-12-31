@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {readFile} from 'node:fs/promises';
+import {readFile, mkdtemp, writeFile, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {extname} from 'node:path';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const base='/cuecraft/';
@@ -69,6 +71,20 @@ try{
   await page.locator('[data-row="0"]').click();
   await page.getByRole('button',{name:'Export TTML'}).click();await page.getByRole('heading',{name:'Finish timing before export'}).waitFor();
   await page.getByRole('button',{name:'Close dialog'}).click();
+  // A WAV larger than the former 40 MiB limit must still produce a waveform.
+  const large=Buffer.alloc(44+41*1024*1024,0x40);
+  large.write('RIFF');large.writeUInt32LE(large.length-8,4);large.write('WAVEfmt ',8);large.writeUInt32LE(16,16);large.writeUInt16LE(1,20);large.writeUInt16LE(1,22);large.writeUInt32LE(44100,24);large.writeUInt32LE(88200,28);large.writeUInt16LE(2,32);large.writeUInt16LE(16,34);large.write('data',36);large.writeUInt32LE(large.length-44,40);
+  const temp = await mkdtemp(join(tmpdir(),'cuecraft-wav-'));
+  try {
+    await writeFile(join(temp,'large.wav'),large);
+    await page.locator('#audio-file').setInputFiles(join(temp,'large.wav'),{timeout:30000});
+    await page.getByText('large.wav',{exact:true}).waitFor();
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('.timeline-track canvas');
+      const pixels = canvas.getContext('2d').getImageData(0, 0, 1, canvas.height).data;
+      return pixels.some((value, i) => i % 4 === 1 && value === 167);
+    },null,{timeout:30000});
+  } finally { await rm(temp,{recursive:true,force:true}); }
   // An eight-second silent PCM fixture exercises local audio decoding without using a song.
   const data=Buffer.alloc(44+8*44100*2);data.write('RIFF');data.writeUInt32LE(data.length-8,4);data.write('WAVEfmt ',8);data.writeUInt32LE(16,16);data.writeUInt16LE(1,20);data.writeUInt16LE(1,22);data.writeUInt32LE(44100,24);data.writeUInt32LE(88200,28);data.writeUInt16LE(2,32);data.writeUInt16LE(16,34);data.write('data',36);data.writeUInt32LE(data.length-44,40);
   await page.locator('#audio-file').setInputFiles({name:'test.wav',mimeType:'audio/wav',buffer:data});await page.getByText('test.wav',{exact:true}).waitFor();
