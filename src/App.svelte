@@ -87,6 +87,22 @@
   }
   function resetCapture() { pending = null; lastMark = false; }
 
+  async function duplicateLine() {
+    if (!line) return;
+    const copy = $state.snapshot(line);
+    copy.b = copy.e = null;
+    copy.words.forEach(word => { word.b = word.e = null; });
+    change(() => {
+      const row = selected.row + 1;
+      lines.splice(row, 0, copy);
+      selected = { row, word: 0 };
+      resetCapture();
+    });
+    await tick();
+    scriptPanel.reveal(selected.row);
+    say('Line duplicated without timings. Undo is available.');
+  }
+
   async function select(row, { word = 0, focus = false, seekTo = false } = {}) {
     selected = { row, word };
     resetCapture();
@@ -282,7 +298,7 @@
     <ScriptPanel bind:this={scriptPanel} {lines} row={selected.row} onselect={select} onpaste={() => show({ type:'paste', append:!project.demo })} />
     <PreviewPanel {lines} row={selected.row} ms={media.ms} playing={media.playing} />
     <Inspector {line} {cue} row={selected.row} word={selected.word} {pending} canStart={!!cue && !lastMark} canEnd={endCue?.b != null}
-      onmode={setMode} onword={word => select(selected.row, {word})}
+      onmode={setMode} onword={word => select(selected.row, {word})} onduplicate={duplicateLine}
       onedit={() => show({ type:'edit', lineNumber:String(selected.row + 1).padStart(2, '0'), text:lineText(line), voice:line.voice })}
       onjump={() => cue?.b == null ? say('This cue has no start time yet.') : transport.seek(cue.b)}
       ontime={setTime} onnudge={(key, delta) => setTime(key, delta == null ? transport.now() : Math.max(0, (cue[key] ?? transport.now()) + delta))}

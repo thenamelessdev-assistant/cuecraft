@@ -11,6 +11,8 @@ A local-first lyric timing studio for Spicy Lyrics. Cuecraft is an independent, 
 3. Press **M** at each onset. Cuecraft closes the preceding cue at the next onset and advances the selection. Press **E** before a gap and to end the final cue.
 4. Refine timings in the inspector: type seconds or a clock time, nudge by 50 ms, or use **Now** to take the playhead time. The live preview shows what the listener will see. **Export TTML** validates the cues before downloading.
 
+Use **Duplicate line below** in the inspector to insert a copy of the selected line without timings. The text, word segmentation, timing mode, and voice are kept; you can edit the new line or undo the insertion.
+
 | Key | Action |
 | --- | --- |
 | Space | Play / pause (when not interacting with a control) |

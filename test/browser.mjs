@@ -75,6 +75,15 @@ try{
   await page.getByRole('button',{name:'Play',exact:true}).click();await page.waitForFunction(()=>document.querySelector('audio').currentTime>0.04);await page.getByRole('button',{name:'Pause',exact:true}).click();
   for(const [ms,k] of [[300,'m'],[720,'m'],[1250,'e'],[1500,'m'],[1850,'m'],[2350,'m'],[2900,'e']]){await seek(ms);await page.keyboard.press(k);}
   await page.getByText('2 / 2 lines timed').waitFor();
+  const beforeDuplicate = await page.evaluate(() => JSON.parse(localStorage.getItem('cuecraft.project.v1')));
+  await page.getByRole('button',{name:'Duplicate line below'}).click();
+  const afterDuplicate = await page.evaluate(() => JSON.parse(localStorage.getItem('cuecraft.project.v1')));
+  assert.equal(afterDuplicate.lines.length,3);
+  assert.deepEqual(afterDuplicate.lines[1],beforeDuplicate.lines[1]);
+  assert.deepEqual(afterDuplicate.lines[2],{...beforeDuplicate.lines[1],b:null,e:null,words:beforeDuplicate.lines[1].words.map(w=>({...w,b:null,e:null}))});
+  assert.equal(await page.locator('[data-row="2"]').getAttribute('aria-pressed'),'true');
+  await page.getByRole('button',{name:'Undo',exact:true}).click();
+  assert.deepEqual((await page.evaluate(() => JSON.parse(localStorage.getItem('cuecraft.project.v1')))).lines,beforeDuplicate.lines);
   await page.getByRole('button',{name:'Start 50 milliseconds later'}).click();
   assert.equal(await page.getByLabel('Start time').inputValue(),'00:02.400');
   await page.getByRole('button',{name:'Undo',exact:true}).click();assert.equal(await page.getByLabel('Start time').inputValue(),'00:02.350');
@@ -116,6 +125,11 @@ try{
   await page.getByRole('button',{name:'Line',exact:true}).click();
   assert.equal(await page.getByLabel('Start time').inputValue(),'00:00.300');
   assert.equal(await page.getByLabel('End time').inputValue(),'00:01.250');
+  await page.getByRole('button',{name:'Duplicate line below'}).click();
+  assert.equal(await page.getByLabel('Start time').inputValue(),'');
+  assert.equal(await page.getByLabel('End time').inputValue(),'');
+  assert.match(await page.locator('[data-row="1"]').innerText(),/New morning/);
+  await page.getByRole('button',{name:'Undo',exact:true}).click();
   await page.getByRole('button',{name:'Undo',exact:true}).click();
   assert.equal(await page.getByRole('button',{name:'Word',exact:true}).getAttribute('aria-pressed'),'true');
   if (process.env.CUE_MODEL_FILE) {

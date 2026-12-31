@@ -1,7 +1,7 @@
 <script>
   import Icon from './Icon.svelte';
   import { clock, lineText, valid, parseTime } from '../timing.js';
-  let { line, cue, row, word, pending, canStart, canEnd, onmode, onword, onedit, onjump, ontime, onnudge, onmark, onfinish, onerror } = $props();
+  let { line, cue, row, word, pending, canStart, canEnd, onmode, onword, onedit, onduplicate, onjump, ontime, onnudge, onmark, onfinish, onerror } = $props();
 
   function commitTime(input, key) {
     const raw = input.value.trim();
@@ -55,6 +55,7 @@
     {/if}
   </div>
   <div class="capture">
+    <button class="btn" disabled={!line} onclick={onduplicate}>Duplicate line below</button>
     <button class="btn lime" disabled={!canStart} onclick={onmark}><Icon name="target" /><span>{line?.mode === 'word' ? 'Mark word' : 'Mark start'}</span><kbd>M</kbd></button>
     <button class="btn" disabled={!canEnd} onclick={onfinish}><Icon name="flag" /><span>Mark end</span><kbd>E</kbd></button>
     <p>{pending ? 'End manually to leave a gap, or mark the next start to close this cue.' : 'The next start closes the previous cue. Mark the last end yourself.'}</p>
