@@ -9,6 +9,7 @@
   let voice = $state('v1');
   let error = $state('');
   const paste = { title:'Paste lyrics', kicker:'01 / SCRIPT', action:'Add lyrics' };
+  const review = { title:'Paste review JSON', kicker:'01 / SCRIPT', action:'Import review' };
   const edit = { title:'Edit line', kicker:'01 / SCRIPT', action:'Save line' };
   const load = { title:'Open TTML', kicker:'PROJECT', action:'Open TTML' };
   const reset = { title:'Start a new project?', kicker:'PROJECT', action:'Clear project' };
@@ -16,7 +17,7 @@
   const lint = { title:'Project lint', kicker:'QUALITY CHECK' };
   const problems = { title:'Finish timing before export', kicker:'EXPORT CHECK' };
   const help = { title:'Find your rhythm', kicker:'GUIDE' };
-  let labels = $derived(({ paste, edit, load, reset, songwriters, lint, problems, help })[modal.type]);
+  let labels = $derived(({ paste, review, edit, load, reset, songwriters, lint, problems, help })[modal.type]);
 
   onMount(() => {
     text = modal.text ?? '';
@@ -41,6 +42,10 @@
         <label class="field"><span class="field-label">Lyric text</span><textarea bind:value={text} placeholder="One lyric line per row" data-initial></textarea></label>
         <label class="field"><span class="field-label">Initial timing mode</span><select bind:value={mode}><option value="line">Line by line</option><option value="word">Word by word</option></select></label>
         <label class="field"><span class="field-label">Apply to</span><select bind:value={apply}>{#if modal.append}<option value="append">Append to this project</option>{/if}<option value="replace">Replace all lyrics</option></select></label>
+      {:else if modal.type === 'review'}
+        <p>Paste the JSON your reviewer gave you. Use the same TTML version they reviewed, then select a marked line to read its comments in the Inspector.</p>
+        {#if modal.hasComments}<p>This replaces your current review comments. Import an empty comments list to clear them.</p>{/if}
+        <label class="field"><span class="field-label">Review JSON</span><textarea bind:value={text} placeholder={'{"version":1,"comments":[]}'} spellcheck="false" data-initial></textarea></label>
       {:else if modal.type === 'edit'}
         <label class="field"><span class="field-label">Lyric text</span><input bind:value={text} data-initial /></label>
         <label class="field"><span class="field-label">Vocal agent</span><select bind:value={voice}><option value="v1">Voice 1</option><option value="v2">Voice 2</option></select></label>

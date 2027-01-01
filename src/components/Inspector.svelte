@@ -31,6 +31,16 @@
         <button class="iconbtn" title="Jump to cue start" aria-label="Jump to cue start" onclick={onjump}><Icon name="target" /></button>
         <button class="iconbtn" title="Edit this line" aria-label="Edit this line" onclick={onedit}><Icon name="edit" /></button>
       </div>
+      {#if line.reviewComments?.length}
+        <section class="review-notes" aria-labelledby="review-heading">
+          <h3 id="review-heading">Review comments</h3>
+          <ul>
+            {#each line.reviewComments as note}
+              <li><strong>{note.kind}</strong><p dir="auto">{note.comment}</p></li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
       {#if line.mode === 'word'}
         <div class="word-strip" role="group" aria-label="Words">
           {#each line.words as item, i}<button dir="auto" class="word" aria-pressed={i === word} title={valid(item) ? clock(item.b)+' – '+clock(item.e) : 'Timing incomplete'} onclick={() => onword(i)}>{item.text}</button>{/each}

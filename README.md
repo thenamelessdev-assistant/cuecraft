@@ -39,6 +39,8 @@ Cuecraft uses the MIT-licensed [SCNet model](https://huggingface.co/audiojs/scne
 
 Use **Lint** next to Songwriters to check the current project before export. Errors identify problems that prevent Cuecraft from exporting; warnings flag likely mistakes, and hints highlight things to review by ear or against the credits. Click a finding to jump to its line or word. These are Cuecraft's own checks, not the private Discord bot's rules; a clean report does not guarantee acceptance. The linter checks the editable project only, not arbitrary TTML structures (Cuecraft cannot import translations, romanization or untimed background vocals).
 
+To read someone else's line-by-line review, open the same TTML version they reviewed and choose **Lyrics → Paste review JSON**. Marked rows have an amber dot; select one to read its comments in the Inspector. Comments autosave with your local draft and are not included in TTML exports. Importing another review replaces the previous comments; `{"version":1,"comments":[]}` clears them. To write a review, use entries such as `{"line":4,"kind":"Fix","comment":"Remove the final period."}` in the comments array. **line** counts TTML paragraphs from 1, not editor rows. Use optional **background** with value 1 for the first backing vocal within that paragraph. Allowed kinds are Fix, Listen, Confirm and Optional.
+
 Cuecraft uses the Spicy Lyrics / Apple-style profile:
 
 - Line-only projects declare `itunes:timing="Line"` and use timed text paragraphs.

@@ -272,6 +272,9 @@ select:hover {
   @apply flex min-h-[74px] items-center justify-between gap-2 px-4 py-3;
   border-bottom: 1px solid var(--soft);
 }
+.script-actions {
+  @apply flex flex-wrap justify-end gap-1;
+}
 .badge {
   background: var(--well);
   border: 1px solid var(--stroke);
@@ -282,7 +285,7 @@ select:hover {
 .list-head,
 .line {
   display: grid;
-  grid-template-columns: 25px minmax(0, 1fr) 66px;
+  grid-template-columns: 32px minmax(0, 1fr) 66px;
   gap: 7px;
   align-items: center;
   padding: 0 11px;
@@ -343,6 +346,19 @@ select:hover {
 }
 .line[aria-pressed="true"] .line-no {
   color: var(--accent);
+}
+.line-no {
+  position: relative;
+}
+.review-dot {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f7c777;
 }
 .line-main {
   @apply grid gap-px overflow-hidden;
@@ -486,6 +502,36 @@ progress::-moz-progress-bar {
 #inspect {
   padding: 11px 14px 0;
   min-height: 0;
+}
+.review-notes {
+  max-height: 13rem;
+  overflow: auto;
+  margin-bottom: 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--stroke);
+  border-inline-start: 2px solid #f7c777;
+  border-radius: 6px;
+  background: var(--well);
+  font-size: 0.8rem;
+}
+.review-notes h3 {
+  margin: 0 0 6px;
+  font-size: inherit;
+}
+.review-notes ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.review-notes li strong {
+  color: #f7c777;
+}
+.review-notes p {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .mode {
   display: grid;

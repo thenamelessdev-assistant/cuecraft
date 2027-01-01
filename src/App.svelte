@@ -10,6 +10,7 @@
   import { createDemo } from './demo.js';
   import { createTransport } from './transport.js';
   import { lintProject } from './lint.js';
+  import { parseReview } from './review.js';
   import { clock, lineText, makeLine, fromText, interval, issues, exportTTML, importTTML, getCue, nextCue, stamp } from './timing.js';
 
   const storageKey = 'cuecraft.project.v1';
@@ -90,6 +91,7 @@
   async function duplicateLine() {
     if (!line) return;
     const copy = $state.snapshot(line);
+    delete copy.reviewComments;
     copy.b = copy.e = null;
     copy.words.forEach(word => { word.b = word.e = null; });
     change(() => {
@@ -187,7 +189,17 @@
     say('Line deleted. Undo is available.');
   }
   function submit({ text, mode, apply, voice }) {
-    if (modal.type === 'load') {
+    if (modal.type === 'review') {
+      let byRow;
+      try { byRow = parseReview(text, lines); }
+      catch (error) { return error.message; }
+      change(() => lines.forEach((line, row) => {
+        if (byRow[row].length) line.reviewComments = byRow[row];
+        else delete line.reviewComments;
+      }));
+      const count = byRow.reduce((sum, comments) => sum + comments.length, 0);
+      say(count ? count + (count === 1 ? ' review comment imported' : ' review comments imported') : 'Review comments cleared');
+    } else if (modal.type === 'load') {
       void replace(modal.title, $state.snapshot(modal.lines), $state.snapshot(modal.songwriters));
       say('TTML imported');
     } else if (modal.type === 'reset') {
@@ -302,7 +314,8 @@
     </div>
   </section>
   <div class="studio">
-    <ScriptPanel bind:this={scriptPanel} {lines} row={selected.row} onselect={select} onpaste={() => show({ type:'paste', append:!project.demo })} />
+    <ScriptPanel bind:this={scriptPanel} {lines} row={selected.row} onselect={select} onpaste={() => show({ type:'paste', append:!project.demo })}
+      onreview={() => show({ type:'review', hasComments:lines.some(line => line.reviewComments?.length) })} />
     <PreviewPanel {lines} row={selected.row} ms={media.ms} playing={media.playing} />
     <Inspector {line} {cue} row={selected.row} word={selected.word} {pending} canStart={!!cue && !lastMark} canEnd={endCue?.b != null}
       onmode={setMode} onbackground={toggleBackground} onword={word => select(selected.row, {word})} onduplicate={duplicateLine}

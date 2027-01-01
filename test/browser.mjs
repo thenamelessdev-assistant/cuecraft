@@ -212,6 +212,52 @@ try{
     await page.getByRole('button',{name:'Download model'}).waitFor();
     console.log('Real SCNet model passed: cache, both WAV downloads, and same-position source switching.');
   }
+  const reviewPage = await browser.newPage({viewport:{width:375,height:850}});
+  reviewPage.on('pageerror',e=>errors.push(e.message));
+  await reviewPage.goto(url);
+  const reviewTtml = '<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata"><body><div><p begin="1s" end="2s"><span begin="1s" end="1.5s">First</span> <span begin="1.5s" end="2s">lead</span><span ttm:role="x-bg" begin="1s" end="2s"><span begin="1s" end="2s">(echo)</span></span></p><p begin="3s" end="4s">Second lead</p></div></body></tt>';
+  await reviewPage.locator('#xml-file').setInputFiles({name:'review.ttml',mimeType:'application/ttml+xml',buffer:Buffer.from(reviewTtml)});
+  await reviewPage.getByRole('dialog').getByRole('button',{name:'Open TTML'}).click();
+  const openReview = () => reviewPage.getByRole('button',{name:'Paste review JSON'}).click();
+  const pasteReview = async source => {
+    await reviewPage.getByLabel('Review JSON',{exact:true}).fill(source);
+    await reviewPage.getByRole('button',{name:'Import review'}).click();
+  };
+  await openReview();
+  await pasteReview('{bad');
+  await reviewPage.getByRole('alert').filter({hasText:'Paste valid JSON'}).waitFor();
+  const tag = '<b>Check the echo</b>';
+  await pasteReview(JSON.stringify({version:1,comments:[
+    {line:1,background:1,kind:'Listen',comment:tag},
+    {line:2,kind:'Fix',comment:'First note on the second lead.'},
+    {line:2,kind:'Optional',comment:'Another note on the same line.'},
+  ]}));
+  const row = i => reviewPage.locator('[data-row="'+i+'"]');
+  const notes = reviewPage.getByRole('region',{name:'Review comments'});
+  await reviewPage.getByText('3 review comments imported').waitFor();
+  assert.equal(await row(0).locator('.review-dot').count(),0);
+  assert.equal(await notes.count(),0);
+  await row(1).locator('.review-dot').click();
+  await notes.getByText(tag,{exact:true}).waitFor();
+  assert.equal(await notes.locator('b').count(),0,'review content is rendered as plain text');
+  await row(2).click();
+  assert.equal(await notes.getByRole('listitem').count(),2);
+  assert.equal(await reviewPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'mobile review does not overflow');
+  await reviewPage.reload();
+  await row(2).click();
+  await notes.getByText('Another note on the same line.').waitFor();
+  const [reviewDownload] = await Promise.all([reviewPage.waitForEvent('download'),reviewPage.getByRole('button',{name:'Export TTML',exact:true}).click()]);
+  assert.doesNotMatch(await readFile(await reviewDownload.path(),'utf8'),/Another note|Check the echo/);
+  await reviewPage.getByRole('button',{name:'Duplicate line below'}).click();
+  assert.equal(await row(3).locator('.review-dot').count(),0);
+  await openReview();
+  await pasteReview('{"version":1,"comments":[{"line":9,"kind":"Fix","comment":"Invalid target"}]}');
+  await reviewPage.getByRole('alert').filter({hasText:'L9 is not in this project'}).waitFor();
+  await pasteReview('{"version":1,"comments":[]}');
+  assert.equal(await reviewPage.locator('.review-dot').count(),0);
+  await reviewPage.getByRole('button',{name:'Undo',exact:true}).click();
+  assert.equal(await reviewPage.locator('.review-dot').count(),2);
+  await reviewPage.close();
   assert.deepEqual(errors,[]);
-  console.log('Chromium passed: XML profiles, audio playback, keyboard capture, nudge, undo/redo, export/import, autosave, and four layouts.');
+  console.log('Chromium passed: XML profiles, audio playback, keyboard capture, nudge, undo/redo, export/import, review comments, autosave, and four layouts.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
