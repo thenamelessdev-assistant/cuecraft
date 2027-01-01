@@ -155,6 +155,12 @@ try{
   await page.getByRole('button',{name:'Undo',exact:true}).click();
   await page.getByRole('button',{name:'Undo',exact:true}).click();
   assert.equal(await page.getByRole('button',{name:'Word',exact:true}).getAttribute('aria-pressed'),'true');
+  await page.locator('[data-row="1"]').click();
+  await page.getByLabel('Background vocal').check();
+  assert.match(await page.locator('[data-row="1"]').innerText(),/Background/);
+  assert.equal(await page.locator('.karaoke.current.bg').count(),1);
+  await page.getByRole('button',{name:'Undo',exact:true}).click();
+  assert.equal(await page.getByLabel('Background vocal').isChecked(),false);
   if (process.env.CUE_MODEL_FILE) {
     // A synthetic tone (not a song) exercises the real model and both WAV outputs.
     for(let i=44;i<data.length;i+=2) data.writeInt16LE(Math.round(Math.sin((i-44)/2*220*2*Math.PI/44100)*1200),i);
@@ -197,12 +203,6 @@ try{
     await page.getByRole('button',{name:'Download model'}).waitFor();
     console.log('Real SCNet model passed: cache, both WAV downloads, and same-position source switching.');
   }
-  await page.locator('[data-row="1"]').click();
-  await page.getByLabel('Background vocal').check();
-  assert.match(await page.locator('[data-row="1"]').innerText(),/Background/);
-  assert.equal(await page.locator('.karaoke.current.bg').count(),1);
-  await page.getByRole('button',{name:'Undo',exact:true}).click();
-  assert.equal(await page.getByLabel('Background vocal').isChecked(),false);
   assert.deepEqual(errors,[]);
   console.log('Chromium passed: XML profiles, audio playback, keyboard capture, nudge, undo/redo, export/import, autosave, and four layouts.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
