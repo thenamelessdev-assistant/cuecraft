@@ -1,7 +1,7 @@
 <script>
   import Icon from './Icon.svelte';
   import { clock, lineText, valid, parseTime } from '../timing.js';
-  let { line, cue, row, word, pending, canStart, canEnd, onmode, onword, onedit, onduplicate, onjump, ontime, onnudge, onmark, onfinish, onerror } = $props();
+  let { line, cue, row, word, pending, canStart, canEnd, onmode, onbackground, onword, onedit, onduplicate, onjump, ontime, onnudge, onmark, onfinish, onerror } = $props();
 
   function commitTime(input, key) {
     const raw = input.value.trim();
@@ -25,6 +25,7 @@
         <button aria-pressed={line.mode === 'line'} onclick={() => onmode('line')}>Line</button>
         <button aria-pressed={line.mode === 'word'} onclick={() => onmode('word')}>Word</button>
       </div>
+      <label class="bg-toggle"><input type="checkbox" checked={!!line.bg} disabled={row === 0 && !line.bg} onchange={onbackground} />Background vocal<small>Sits under the lead line above. Word sync only.</small></label>
       <div class="cue-text">
         <strong dir="auto">{lineText(line)}</strong>
         <button class="iconbtn" title="Jump to cue start" aria-label="Jump to cue start" onclick={onjump}><Icon name="target" /></button>

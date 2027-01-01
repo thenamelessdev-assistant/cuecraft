@@ -115,7 +115,7 @@
   async function mark() {
     if (!cue || lastMark) return;
     const now = transport.now();
-    if (pending && now <= getCue(lines, pending).b) { say('Move the playhead after the previous start.', true); return; }
+    if (pending && !line.bg && !lines[pending.row]?.bg && now <= getCue(lines, pending).b) { say('Move the playhead after the previous start.', true); return; }
     const pos = { ...selected };
     change(() => {
       stamp(lines, pos, pending, now);
@@ -149,6 +149,9 @@
       selected.word = 0;
       resetCapture();
     });
+  }
+  function toggleBackground() {
+    change(() => { line.bg = !line.bg; resetCapture(); });
   }
   function setTitle(input) {
     const title = input.value.trim() || 'Untitled lyrics';
@@ -298,7 +301,7 @@
     <ScriptPanel bind:this={scriptPanel} {lines} row={selected.row} onselect={select} onpaste={() => show({ type:'paste', append:!project.demo })} />
     <PreviewPanel {lines} row={selected.row} ms={media.ms} playing={media.playing} />
     <Inspector {line} {cue} row={selected.row} word={selected.word} {pending} canStart={!!cue && !lastMark} canEnd={endCue?.b != null}
-      onmode={setMode} onword={word => select(selected.row, {word})} onduplicate={duplicateLine}
+      onmode={setMode} onbackground={toggleBackground} onword={word => select(selected.row, {word})} onduplicate={duplicateLine}
       onedit={() => show({ type:'edit', lineNumber:String(selected.row + 1).padStart(2, '0'), text:lineText(line), voice:line.voice })}
       onjump={() => cue?.b == null ? say('This cue has no start time yet.') : transport.seek(cue.b)}
       ontime={setTime} onnudge={(key, delta) => setTime(key, delta == null ? transport.now() : Math.max(0, (cue[key] ?? transport.now()) + delta))}

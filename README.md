@@ -23,6 +23,10 @@ Use **Duplicate line below** in the inspector to insert a copy of the selected l
 
 The timeline shows line clips and the individual timing marks for the selected word-synced line. The waveform is decoded locally when the browser supports it. If decoding is unavailable or the track exceeds 15 minutes, 256 MiB for WAV files, or 40 MiB for other formats, playback and timing still work without a waveform. Large WAVs can use substantial memory while decoding. Audio and lyrics are never uploaded. The current project autosaves in browser storage; audio and undo history do not survive a reload. Export a copy before clearing site data.
 
+## Background vocals
+
+Select a line and tick **Background vocal** to put it under the closest lead line above. Both lines must use **Word** timing: Spicy Lyrics can drop background vocals from line-synced files. Type the text without parentheses; export adds them in the format the official editor uses. Capture with **M** runs through lead lines and skips background lines. To time a background line, select it, mark its words, and press **E** to end it.
+
 ## Audio stems
 
 Open **Audio stems** below the timeline and choose **Download model** (12.9 MB). Once downloaded, choose **Separate audio** for a loaded local file. Select **Original**, **Vocals**, or **Instrumental** below the timeline to change playback without moving the playhead or modifying any cue. Reopen **Audio stems** to download either stem as a WAV file.
@@ -31,7 +35,7 @@ Cuecraft uses the MIT-licensed [SCNet model](https://huggingface.co/audiojs/scne
 
 ## TTML compatibility
 
-Use **Lint** next to Songwriters to check the current project before export. Errors identify problems that prevent Cuecraft from exporting; warnings flag likely mistakes, and hints highlight things to review by ear or against the credits. Click a finding to jump to its line or word. These are Cuecraft's own checks, not the private Discord bot's rules; a clean report does not guarantee acceptance. The linter checks the editable project only, not arbitrary TTML structures (including backing vocals, which Cuecraft cannot import).
+Use **Lint** next to Songwriters to check the current project before export. Errors identify problems that prevent Cuecraft from exporting; warnings flag likely mistakes, and hints highlight things to review by ear or against the credits. Click a finding to jump to its line or word. These are Cuecraft's own checks, not the private Discord bot's rules; a clean report does not guarantee acceptance. The linter checks the editable project only, not arbitrary TTML structures (Cuecraft cannot import translations, romanization or untimed background vocals).
 
 Cuecraft uses the Spicy Lyrics / Apple-style profile:
 
@@ -39,7 +43,7 @@ Cuecraft uses the Spicy Lyrics / Apple-style profile:
 - Word and mixed projects declare `itunes:timing="Word"`. Words are individual timed spans, and each line-timed cue is exported as a single span covering the whole line, so a word-profile consumer won’t skip it.
 - Vocal agents use `ttm:agent` (`v1` and `v2`), and lines carry `itunes:key` identifiers. Spaces between spans are retained; touching imported spans can represent parts of the same word.
 - Use **Songwriters** next to the project title to enter one credit per line. Credits autosave and round-trip via the Spicy Lyrics-compatible iTunes metadata block in exported TTML.
-- Cuecraft supports plain text and flat timed spans, not full general-purpose TTML. It does not author translations, romanization, or backing-vocal layers. The importer refuses files containing those extensions rather than silently discarding them.
+- Cuecraft supports plain text and flat timed spans, not full general-purpose TTML. It supports timed background vocals, but does not author translations or romanization. The importer refuses files containing those extensions rather than silently discarding them.
 
 The format was checked against the upstream [Spicy Lyrics exporter](https://github.com/spicylyrics/ttml-tool/blob/1c9bc2eb5951eeb087ddf12acc6cc76033424c5a/src/modules/project/logic/ttml-writer.ts) and [mobile consumer](https://github.com/spicylyrics/mobile/blob/f005aaa33a51d1fedfab8af15fce9f929dc41407/core/src/main/kotlin/com/tx24/spicyplayer/lyrics/spicy/parser/TtmlLyricsParser.kt). Cuecraft does not copy or bundle either implementation. Browser tests cover the supported export structures and round trips, not playback inside the Spicy Lyrics app.
 

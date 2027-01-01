@@ -1,4 +1,4 @@
-import { clock, interval, lineText } from './timing.js';
+import { backgroundProblem, clock, interval, lineText } from './timing.js';
 
 // These are Cuecraft heuristics, not a copy of the private Discord bot.
 const confusables = { 'а':'a','е':'e','о':'o','р':'p','с':'c','х':'x','у':'y','і':'i','ј':'j','ѕ':'s','А':'A','В':'B','Е':'E','К':'K','М':'M','Н':'H','О':'O','Р':'P','С':'C','Т':'T','Х':'X','Α':'A','Β':'B','Ε':'E','Ζ':'Z','Η':'H','Ι':'I','Κ':'K','Μ':'M','Ν':'N','Ο':'O','Ρ':'P','Τ':'T','Χ':'X' };
@@ -17,9 +17,11 @@ export function lintProject(lines, songwriters = [], audioDuration = null) {
   let previous = null;
   lines.forEach((line, row) => {
     const text = lineText(line), bounds = interval(line);
+    const background = backgroundProblem(lines, row);
+    if (background) add('error', 'background', background, row);
     if (!text.trim()) add('error', 'empty-line', 'This line has no lyric text.', row);
-    if (bounds.b != null && previous != null && bounds.b < previous) add('error', 'line-order', 'This line starts before the preceding line. Move it into chronological order.', row);
-    if (bounds.b != null) previous = bounds.b;
+    if (!line.bg && bounds.b != null && previous != null && bounds.b < previous) add('error', 'line-order', 'This line starts before the preceding line. Move it into chronological order.', row);
+    if (!line.bg && bounds.b != null) previous = bounds.b;
     const cues = line.mode === 'word' ? line.words : [line];
     cues.forEach((cue, index) => {
       const word = line.mode === 'word' ? index : null;

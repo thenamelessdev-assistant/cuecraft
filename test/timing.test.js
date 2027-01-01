@@ -32,6 +32,20 @@ test('validation rejects unfinished, reversed, overlapping words and out-of-orde
   const l=makeLine('a b','word');Object.assign(l.words[0],{b:0,e:100});Object.assign(l.words[1],{b:80,e:130});
   assert.equal(issues([l]).length,1);assert.throws(()=>exportTTML([line('wrong',150,100)]));
 });
+test('background vocals export inside their lead line and never close it during capture',()=>{
+  const lead=makeLine('Stay here','word'), bg=makeLine('(stay here)','word'), next=makeLine('Go','word');bg.bg=true;
+  Object.assign(lead.words[0],{b:0,e:400});Object.assign(lead.words[1],{b:400,e:1000});
+  Object.assign(bg.words[0],{b:900,e:1300});Object.assign(bg.words[1],{b:1300,e:2600});Object.assign(next.words[0],{b:1100,e:2000});
+  const lines=[lead,bg,next];
+  assert.deepEqual(issues(lines),[]);
+  const xml=exportTTML(lines);
+  assert.match(xml,/here<\/span><span ttm:role="x-bg" begin="00:00.900" end="00:02.600"><span begin="00:00.900" end="00:01.300">\(stay<\/span> <span begin="00:01.300" end="00:02.600">here\)<\/span><\/span><\/p>/);
+  assert.match(xml,/<body dur="00:02.600">/);assert.match(xml,/itunes:key="L2"><span[^>]*>Go/);
+  assert.deepEqual(nextCue(lines,{row:0,word:1}),{row:2,word:0});assert.equal(nextCue(lines,{row:1,word:1}),null);
+  assert.equal(stamp(lines,{row:1,word:0},{row:0,word:1},700),true);assert.equal(lead.words[1].e,1000);
+  assert.equal(issues([bg]).some(p=>/lead line above/.test(p.message)),true);
+  assert.equal(issues([line('a',0,1),bg]).some(p=>/to Word/.test(p.message)),true);
+});
 test('international segmentation preserves text including unspaced scripts',()=>{
   const txt='夜が明ける。 ลมพัดเบาๆ';const l=makeLine(txt,'word');assert.equal(lineText(l),txt);assert.ok(l.words.length>2);
 });

@@ -56,6 +56,13 @@ try{
     return [line[0].b,line[0].e,p[0].textContent,p[0].children.length,p[1].textContent,p[1].getAttributeNS(NS.ttm,'agent'),refused];
   });
   assert.deepEqual(formats,[1025,2100,'Blue & gray',1,'Quiet rain','v2',true]);
+  const background=await page.evaluate(async()=>{
+    const {importTTML,exportTTML,NS}=await import('/test-codec.js');
+    const xml='<tt xmlns="'+NS.tt+'" xmlns:ttm="'+NS.ttm+'" xmlns:itunes="'+NS.itunes+'" itunes:timing="Word"><body><div><p begin="1s" end="2s" ttm:agent="v2"><span begin="1s" end="2s">Rain</span><span ttm:role="x-bg" begin="1.5s" end="3s"><span begin="1.5s" end="2s">(falling</span> <span begin="2s" end="3s">down)</span></span></p></div></body></tt>';
+    const first=importTTML(xml).lines, again=importTTML(exportTTML(first)).lines;
+    return [first.map(l=>[l.mode,!!l.bg,l.voice,l.words.map(w=>w.text).join(' ')]),JSON.stringify(first)===JSON.stringify(again)];
+  });
+  assert.deepEqual(background,[[['word',false,'v2','Rain'],['word',true,'v2','falling down']],true]);
   await page.evaluate(()=>document.fonts.ready);
   if(process.env.CUE_SCREENSHOT)await page.screenshot({path:process.env.CUE_SCREENSHOT,fullPage:true});
   await page.getByRole('button',{name:'Paste lyrics'}).click();
@@ -190,6 +197,12 @@ try{
     await page.getByRole('button',{name:'Download model'}).waitFor();
     console.log('Real SCNet model passed: cache, both WAV downloads, and same-position source switching.');
   }
+  await page.locator('[data-row="1"]').click();
+  await page.getByLabel('Background vocal').check();
+  assert.match(await page.locator('[data-row="1"]').innerText(),/Background/);
+  assert.equal(await page.locator('.karaoke.current.bg').count(),1);
+  await page.getByRole('button',{name:'Undo',exact:true}).click();
+  assert.equal(await page.getByLabel('Background vocal').isChecked(),false);
   assert.deepEqual(errors,[]);
   console.log('Chromium passed: XML profiles, audio playback, keyboard capture, nudge, undo/redo, export/import, autosave, and four layouts.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

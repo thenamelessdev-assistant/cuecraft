@@ -31,9 +31,9 @@
   <div class="list-head mono" aria-hidden="true"><span>#</span><span>LYRIC</span><span>IN</span></div>
   <div class="line-list relative" bind:this={list} role="group" aria-label="Lyric lines">
     {#each lines as line, index}
-      <button class="line" data-row={index} aria-pressed={row === index} onclick={() => onselect(index)} ondblclick={() => onselect(index, { seekTo: true })} onkeydown={event => navigate(event, index)}>
+      <button class={['line', { bg: line.bg }]} data-row={index} aria-pressed={row === index} onclick={() => onselect(index)} ondblclick={() => onselect(index, { seekTo: true })} onkeydown={event => navigate(event, index)}>
         <span class="line-no">{num(index + 1)}</span>
-        <span class="line-main"><strong dir="auto">{lineText(line)}</strong><small>{line.mode === 'word' ? 'Word' : 'Line'} sync · {complete(line) ? 'Timed' : bounds[index].b == null ? 'Untimed' : 'Incomplete'}</small></span>
+        <span class="line-main"><strong dir="auto">{lineText(line)}</strong><small>{line.bg ? 'Background · ' : ''}{line.mode === 'word' ? 'Word' : 'Line'} sync · {complete(line) ? 'Timed' : bounds[index].b == null ? 'Untimed' : 'Incomplete'}</small></span>
         <span class="line-time">{clock(bounds[index].b)}</span>
       </button>
     {:else}

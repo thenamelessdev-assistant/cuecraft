@@ -1032,3 +1032,10 @@ dialog footer {
     scroll-behavior: auto !important;
   }
 }
+
+.bg-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-block: 10px; font-size: .85rem; cursor: pointer; }
+.bg-toggle input { accent-color: var(--accent); }
+.bg-toggle small { flex-basis: 100%; opacity: .7; }
+.line.bg .line-main { padding-left: 14px; opacity: .8; }
+.karaoke.current.bg { font-size: .9rem; opacity: .75; }
+.clip.bg { opacity: .6; translate: 0 45%; }

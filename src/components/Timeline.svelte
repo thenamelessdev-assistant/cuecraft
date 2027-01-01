@@ -56,7 +56,7 @@
       <canvas bind:this={canvas} aria-hidden="true"></canvas>
       <div aria-hidden="true">
         {#each lines as line, index}
-          {#if bounds[index].b != null && bounds[index].b < duration}<span class={['clip', { active: index === row }]} style:left={bounds[index].b/duration*100+'%'} style:width={clipWidth(bounds[index].b,bounds[index].e,duration,.18)+'%'}>{String(index+1).padStart(2,'0')} {lineText(line)}</span>{/if}
+          {#if bounds[index].b != null && bounds[index].b < duration}<span class={['clip', { active: index === row, bg: line.bg }]} style:left={bounds[index].b/duration*100+'%'} style:width={clipWidth(bounds[index].b,bounds[index].e,duration,.18)+'%'}>{String(index+1).padStart(2,'0')} {lineText(line)}</span>{/if}
         {/each}
         {#if selected?.mode === 'word'}
           {#each selected.words as cue, i}
