@@ -161,6 +161,15 @@ try{
   assert.equal(await page.locator('.karaoke.current.bg').count(),1);
   await page.getByRole('button',{name:'Undo',exact:true}).click();
   assert.equal(await page.getByLabel('Background vocal').isChecked(),false);
+  await page.getByRole('button',{name:'New project'}).click();
+  await page.getByRole('button',{name:'Clear project'}).click();
+  await page.reload();
+  await page.getByText('0 / 0 lines timed').waitFor();
+  assert.equal(await page.getByLabel('Project title').inputValue(),'Untitled lyrics');
+  await page.getByRole('button',{name:'Songwriters',exact:true}).waitFor();
+  // Put the two-line project back for the stem checks, which expect loaded audio.
+  await page.locator('#xml-file').setInputFiles({name:'roundtrip.ttml',mimeType:'application/ttml+xml',buffer:Buffer.from(xml)});
+  await page.getByRole('dialog').getByRole('button',{name:'Open TTML'}).click();
   if (process.env.CUE_MODEL_FILE) {
     // A synthetic tone (not a song) exercises the real model and both WAV outputs.
     for(let i=44;i<data.length;i+=2) data.writeInt16LE(Math.round(Math.sin((i-44)/2*220*2*Math.PI/44100)*1200),i);

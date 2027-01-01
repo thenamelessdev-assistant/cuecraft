@@ -27,6 +27,8 @@ The timeline shows line clips and the individual timing marks for the selected w
 
 Select a line and tick **Background vocal** to put it under the closest lead line above. Both lines must use **Word** timing: Spicy Lyrics can drop background vocals from line-synced files. Type the text without parentheses; export adds them in the format the official editor uses. Capture with **M** runs through lead lines and skips background lines. To time a background line, select it, mark its words, and press **E** to end it.
 
+**New project** clears the autosaved title, lyrics, timings and credits after a confirmation. Loaded audio stays, and Undo brings the project back until you reload.
+
 ## Audio stems
 
 Open **Audio stems** below the timeline and choose **Download model** (12.9 MB). Once downloaded, choose **Separate audio** for a loaded local file. Select **Original**, **Vocals**, or **Instrumental** below the timeline to change playback without moving the playhead or modifying any cue. Reopen **Audio stems** to download either stem as a WAV file.

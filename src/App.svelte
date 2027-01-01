@@ -190,6 +190,9 @@
     if (modal.type === 'load') {
       void replace(modal.title, $state.snapshot(modal.lines), $state.snapshot(modal.songwriters));
       say('TTML imported');
+    } else if (modal.type === 'reset') {
+      void replace('Untitled lyrics', [], []);
+      say('Project reset. Undo is available.');
     } else if (modal.type === 'songwriters') {
       const songwriters = text.split(/\r?\n/).map(name => name.trim()).filter(Boolean);
       if (JSON.stringify(songwriters) !== JSON.stringify(project.songwriters ?? [])) {
@@ -290,6 +293,7 @@
     </div>
     <div class="project-tools">
       <div class="save"><i></i><span>{saved}</span></div>
+      <button class="btn" onclick={() => show({type:'reset'})}>New project</button>
       <button class="btn" onclick={() => show({type:'songwriters', text:(project.songwriters ?? []).join('\n')})}>Songwriters{project.songwriters?.length ? ' (' + project.songwriters.length + ')' : ''}</button>
       <button class="btn" onclick={() => show({type:'lint', findings:lintProject(lines, project.songwriters, media.audioDuration)})}>Lint</button>
       <button class="iconbtn" aria-label="Undo" title="Undo (Ctrl/⌘ Z)" disabled={!undo.length} onclick={() => history(undo, redo)}><Icon name="undo" /></button>

@@ -11,11 +11,12 @@
   const paste = { title:'Paste lyrics', kicker:'01 / SCRIPT', action:'Add lyrics' };
   const edit = { title:'Edit line', kicker:'01 / SCRIPT', action:'Save line' };
   const load = { title:'Open TTML', kicker:'PROJECT', action:'Open TTML' };
+  const reset = { title:'Start a new project?', kicker:'PROJECT', action:'Clear project' };
   const songwriters = { title:'Songwriter credits', kicker:'PROJECT', action:'Save credits' };
   const lint = { title:'Project lint', kicker:'QUALITY CHECK' };
   const problems = { title:'Finish timing before export', kicker:'EXPORT CHECK' };
   const help = { title:'Find your rhythm', kicker:'GUIDE' };
-  let labels = $derived(({ paste, edit, load, songwriters, lint, problems, help })[modal.type]);
+  let labels = $derived(({ paste, edit, load, reset, songwriters, lint, problems, help })[modal.type]);
 
   onMount(() => {
     text = modal.text ?? '';
@@ -45,6 +46,8 @@
         <label class="field"><span class="field-label">Vocal agent</span><select bind:value={voice}><option value="v1">Voice 1</option><option value="v2">Voice 2</option></select></label>
         <p>Changing the number of words resets their timings. Line timings are kept.</p>
         <button type="button" class="btn danger" onclick={ondeleteline}>Delete this line</button>
+      {:else if modal.type === 'reset'}
+        <p>This clears the title, lyrics, timings and songwriter credits. Loaded audio stays. You can undo this until you reload the page, so export first if you want to keep a copy.</p>
       {:else if modal.type === 'songwriters'}
         <p>Enter one credited songwriter per line, in the order they should appear. Credits are included in the exported TTML.</p>
         <label class="field"><span class="field-label">Songwriter names</span><textarea bind:value={text} placeholder="One songwriter per line" data-initial></textarea></label>
